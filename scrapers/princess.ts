@@ -20,7 +20,7 @@
 
 const API_URL           = process.env.TRACKER_API_URL!;
 const API_SECRET        = process.env.TRACKER_API_SECRET!;
-const PRINCESS_HEADERS  = JSON.parse(process.env.PRINCESS_HEADERS ?? '{}');
+const PRINCESS_HEADERS  = JSON.parse(process.env.PRINCESS_HEADERS || '{}');
 
 const PRINCESS_PRICING  = 'https://gw.api.princess.com/pcl-web/internal/caps/pc/pricing/v1/cruises';
 const PRINCESS_SEARCH   = 'https://www.princess.com/cruise-search/search/';
