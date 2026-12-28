@@ -1,0 +1,26 @@
+{
+  "name": "cruise-tracker-pipeline",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "scrape:rccl":    "tsx scrapers/royal-caribbean.ts",
+    "scrape:celebrity": "tsx scrapers/celebrity.ts",
+    "scrape:ncl":     "tsx scrapers/ncl.ts",
+    "scrape:carnival": "tsx scrapers/carnival.ts",
+    "scrape:hal":     "tsx scrapers/holland-america.ts",
+    "scrape:princess": "tsx scrapers/princess.ts",
+    "scrape:msc":     "tsx scrapers/msc.ts",
+    "scrape:disney":  "tsx scrapers/disney.ts",
+    "scrape:vv":      "tsx scrapers/virgin-voyages.ts",
+    "scrape:viking":  "tsx scrapers/viking.ts",
+    "health":         "tsx scripts/health-check.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}
