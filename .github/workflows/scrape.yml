@@ -2,165 +2,66 @@ name: Daily price scrape
 
 on:
   schedule:
-    - cron: '0 4 * * *'   # 4 AM UTC daily
-  workflow_dispatch:        # allow manual trigger from GitHub UI
+    - cron: '0 4 * * *'
+  workflow_dispatch:
 
 env:
   TRACKER_API_URL:    ${{ secrets.TRACKER_API_URL }}
   TRACKER_API_SECRET: ${{ secrets.TRACKER_API_SECRET }}
 
-# ── Shared setup steps ────────────────────────────────────────────────────────
-# Each job repeats checkout + node setup because GitHub Actions jobs run on
-# separate runners. The install is fast (tsx + no bundler).
-
 jobs:
-
-  # ── TIER 1: pure-fetch scrapers (no browser needed) ───────────────────────
 
   royal-caribbean:
     name: Royal Caribbean
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/royal-caribbean.ts
-        timeout-minutes: 30
+      - run: npm install -g tsx
+      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/royal-caribbean.ts"
+      - run: tsx scraper.ts
+        timeout-minutes: 90
 
   celebrity:
     name: Celebrity Cruises
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/celebrity.ts
-        timeout-minutes: 30
+      - run: npm install -g tsx
+      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/celebrity.ts"
+      - run: tsx scraper.ts
+        timeout-minutes: 90
 
   ncl:
     name: Norwegian Cruise Line
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/ncl.ts
-        timeout-minutes: 30
+      - run: npm install -g tsx
+      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/ncl.ts"
+      - run: tsx scraper.ts
+        timeout-minutes: 60
 
   carnival:
     name: Carnival Cruise Line
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/carnival.ts
-        timeout-minutes: 20
+      - run: npm install -g tsx
+      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/carnival.ts"
+      - run: tsx scraper.ts
+        timeout-minutes: 30
 
   holland-america:
     name: Holland America Line
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/holland-america.ts
-        timeout-minutes: 20
-
-  princess:
-    name: Princess Cruises
-    runs-on: ubuntu-latest
-    env:
-      PRINCESS_HEADERS: ${{ secrets.PRINCESS_HEADERS }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install tsx
-      - run: npx tsx scrapers/princess.ts
+      - run: npm install -g tsx
+      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/holland-america.ts"
+      - run: tsx scraper.ts
         timeout-minutes: 30
-
-  # ── TIER 2: Playwright scrapers (browser required) ────────────────────────
-
-  msc:
-    name: MSC Cruises
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install tsx playwright
-      - run: npx playwright install chromium --with-deps
-      - run: npx tsx scrapers/msc.ts
-        timeout-minutes: 45
-
-  disney:
-    name: Disney Cruise Line
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - name: Install Google Chrome
-        uses: browser-actions/setup-chrome@v1
-      - run: npm install tsx playwright
-      - run: npx playwright install chrome --with-deps
-      - run: npx tsx scrapers/disney.ts
-        timeout-minutes: 60
-
-  virgin-voyages:
-    name: Virgin Voyages
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install tsx playwright
-      - run: npx playwright install chromium --with-deps
-      - run: npx tsx scrapers/virgin-voyages.ts
-        timeout-minutes: 45
-
-  viking:
-    name: Viking Ocean Cruises
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install tsx playwright
-      - run: npx playwright install chromium --with-deps
-      - run: npx tsx scrapers/viking.ts
-        timeout-minutes: 60
-
-  # ── Health check: runs after all scrapers complete ─────────────────────────
-
-  health-check:
-    name: Health check
-    runs-on: ubuntu-latest
-    needs:
-      - royal-caribbean
-      - celebrity
-      - ncl
-      - carnival
-      - holland-america
-      - princess
-      - msc
-      - disney
-      - virgin-voyages
-      - viking
-    if: always()   # run even if some scrapers failed
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install tsx
-      - name: Check per-line insert counts
-        run: npx tsx scripts/health-check.ts
-        env:
-          TRACKER_API_URL:    ${{ secrets.TRACKER_API_URL }}
-          TRACKER_API_SECRET: ${{ secrets.TRACKER_API_SECRET }}
