@@ -1,0 +1,44 @@
+{
+  "celebrity": {
+    "line": "celebrity",
+    "market": "CA",
+    "status": "ok",
+    "startedAt": "2026-12-29T05:42:22.552Z",
+    "finishedAt": "2026-12-29T05:49:33.791Z",
+    "sailings": 1789,
+    "fares": 6202,
+    "rejected": 0,
+    "expected": 2219,
+    "read": 2219,
+    "message": null,
+    "lastGoodAt": "2026-12-29T05:49:33.791Z"
+  },
+  "ncl": {
+    "line": "ncl",
+    "market": "CA",
+    "status": "ok",
+    "startedAt": "2026-12-29T05:42:22.472Z",
+    "finishedAt": "2026-12-29T05:44:02.022Z",
+    "sailings": 2197,
+    "fares": 10709,
+    "rejected": 0,
+    "expected": 875,
+    "read": 875,
+    "message": null,
+    "lastGoodAt": "2026-12-29T05:44:02.022Z"
+  },
+  "royal-caribbean": {
+    "line": "royal-caribbean",
+    "market": "CA",
+    "status": "ok",
+    "startedAt": "2026-12-29T05:42:22.550Z",
+    "finishedAt": "2026-12-29T05:51:18.202Z",
+    "sailings": 3231,
+    "fares": 12551,
+    "rejected": 0,
+    "expected": 3411,
+    "read": 3411,
+    "message": null,
+    "lastGoodAt": "2026-12-29T05:51:18.202Z"
+  }
+}
