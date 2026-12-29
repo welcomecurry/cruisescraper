@@ -20,8 +20,9 @@ test('Azamara: a price per room type on sale, and only cruises that have not lef
     additionalProperty: [{ name: 'Ship', value: 'Azamara Pursuit' }], itinerary: { itemListElement: [{ item: { name: 'Cape Town, South Africa' } }, { item: { name: 'Lome, Togo' } }] },
   }) + rooms + '<p>All taxes, fees &amp; local charges included.</p>';
   const room = (name: string, price: string) => `<div class="features-header"><h3>${name}</h3>${price}</div>`;
+  const gone = '<div class="card stateroom-card big-lift"><div class="card-headline ">Veranda\n Stateroom\n</div><p class="price">Sold Out</p></div>';
   const price = (n: number) => `<span class="price" data-price="${n}" data-currency="USD">`;
-  const s = saved('azamara', azamara.parsePage(page(room('Club Interior', price(4799)) + room('Club Veranda', 'Sold Out') + room('Club Ocean Suite', price(12999))), 'https://www.azamara.com/cruises/x'));
+  const s = saved('azamara', azamara.parsePage(page(room('Club Interior', price(4799)) + room('Club Veranda', '') + gone + room('Club Ocean Suite', price(12999))), 'https://www.azamara.com/cruises/x'));
   assert.deepEqual(fares(s), [['INTERIOR', 479900], ['SUITE', 1299900]]);
   assert.deepEqual(s.soldOut, ['BALCONY']);
   assert.deepEqual([s.itinerary, s.ship, s.nights], ['West Africa Cruise: Lome & Praia', 'Azamara Pursuit', 15]);
