@@ -23,13 +23,19 @@ export const COUNTRIES: Record<string, Market[]> = {
   disney: ['GB', 'DE'],
 };
 
+/** Their US prices are read again just before the other countries', so that both are from the same hour. It takes a minute. */
+const WITH_US = ['royal-caribbean', 'celebrity'];
+
 export function plan(name: string, status: Record<string, { status: string }> = {}, now = new Date()): string[] {
   if (name === 'nightly') return [...LINES, ...ONCE];
   // A line that refused or failed gets a rest until the nightly read, instead of more requests.
   if (name === 'between') return LINES.filter(line => status[line]?.status !== 'failed');
   if (name === 'countries') {
     const night = Math.floor(now.getTime() / 86_400_000) % NIGHTS;
-    return Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.filter((_, i) => i % NIGHTS === night).map(m => `${line}:${m}`));
+    return Object.entries(COUNTRIES).flatMap(([line, markets]) => {
+      const tonight = markets.filter((_, i) => i % NIGHTS === night);
+      return (WITH_US.includes(line) && tonight.length ? ['US', ...tonight] : tonight).map(m => `${line}:${m}`);
+    });
   }
   return name.split(/\s+/).filter(Boolean);
 }

@@ -100,6 +100,6 @@ export interface Scraper {
   /** Where the site sells in another currency than the country's own. */
   currencies?: Partial<Record<Market, string>>;
   taxesIncluded?: boolean | ((market: Market) => boolean | null);
-  priceBasis?: string;
+  priceBasis?: string | ((market: Market) => string);
   scrape: (ctx: Context) => Promise<void>;
 }

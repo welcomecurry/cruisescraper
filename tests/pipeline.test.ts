@@ -9,7 +9,7 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
 import { COUNTRIES, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
+import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, taxToAdd } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -268,19 +268,33 @@ test('other countries: one answer prices every date of a cruise, each by its own
   t.mock.method(globalThis, 'fetch', async () => {
     requests++;
     return Response.json({ sailings: ['2099-01-01', '2099-02-01'].map((sailDate, i) => ({
-      sailDate, packageCode: 'P', includesTaxesAndFees: i === 0, rooms: [{ code: 'BALCONY', pricing: { amount: 100 * (i + 1) } }],
+      sailDate, packageCode: 'P', includesTaxesAndFees: i === 0, taxesAndFees: { amount: 50.25 }, rooms: [{ code: 'BALCONY', pricing: { amount: 100 * (i + 1) } }],
     })) });
   });
   const got: RawSailing[] = [];
   const ctx = { market: 'IT', currency: 'EUR', log() {}, add: (s: RawSailing) => { got.push(s); }, outOfTime: () => false, coverage() {} } as Context;
   await readItineraries({ ...celebrity, taxUnclear: [] }, ['2099-02-01', '2099-01-01'].map(sailDate => raw({ code: 'P', sailDate, fares: [] })), ctx);
-  assert.deepEqual(got.map(s => [s.sailDate, s.fares[0]!.price, s.taxesIncluded]), [['2099-01-01', 100, undefined], ['2099-02-01', 200, false]]);
+  assert.deepEqual(got.map(s => [s.sailDate, s.fares[0]!.price, s.taxesIncluded]), [['2099-01-01', 100, undefined], ['2099-02-01', 250.25, undefined]]);
   assert.ok(requests <= 2);
+});
+
+test('Royal Caribbean and Celebrity: taxes are added once, and only when the site states them', () => {
+  const day = (amount: number, flag: boolean, tax?: number) => ({ includesTaxesAndFees: flag, ...(tax && { taxesAndFees: { amount: tax } }), rooms: [{ code: 'BALCONY', pricing: { amount } }] });
+  assert.equal(taxToAdd(celebrity, day(700, true, 146), false), 0);
+  assert.equal(taxToAdd(celebrity, day(700, false, 146), false), 146);
+  assert.equal(taxToAdd(celebrity, day(700, false), false), null);
+  // Italy and Spain at Celebrity: Germany's price tells which of the two it is.
+  assert.equal(taxToAdd(celebrity, day(941, false, 146), true, day(941, true, 146)), 0);
+  assert.equal(taxToAdd(celebrity, day(795, false, 146), true, day(941, true, 146)), 146);
+  assert.equal(taxToAdd(celebrity, day(941, false), true, day(941, true)), 0);
+  assert.equal(taxToAdd(celebrity, day(700, false, 146), true, day(941, true, 146)), null);
+  assert.equal(taxToAdd(celebrity, day(795, false, 146), true), null);
 });
 
 test('every country of every line gets its turn within the nights planned, and only once', () => {
   const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', {}, new Date(Date.UTC(2027, 0, 1 + i)))).flat();
-  assert.deepEqual(nights.sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
+  assert.ok(nights.indexOf('celebrity:US') < nights.indexOf('celebrity:CA'));
+  assert.deepEqual(nights.filter(t => !t.endsWith(':US')).sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
 });
 
 test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {

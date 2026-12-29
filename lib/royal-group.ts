@@ -18,12 +18,20 @@ import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
 export const ROYAL_MARKETS: Market[] = ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'NL', 'AU', 'AT', 'ES', 'BR', 'JP', 'BE', 'NO'];
 export const ROYAL_CURRENCIES = { BR: 'USD', JP: 'USD' };
 
+/**
+ * In these countries the site shows prices without taxes and fees, and states their amount per person beside them. It
+ * is added here. Checked on 2026-12-29: in all 12 sailings asked, the sum was the price shown in Germany (for Italy and
+ * Spain) or in the US (for Japan). Brazil has prices of its own, with the same tax amount as the US.
+ */
+export const priceBasis = (market: Market): string =>
+  ['IT', 'ES', 'BR', 'JP'].includes(market) ? 'lowest price of the sailing date, taxes and fees added' : 'lowest price of the sailing date';
+
 export interface RoyalSite {
   host: string;
   brand: string;
   /** Room code prefix to cabin type. */
   cabins: [string, Cabin][];
-  /** Countries where the site's own tax flag does not fit its prices. */
+  /** Countries whose amounts come with or without taxes from one hour to the next, whatever the site's tax flag says. */
   taxUnclear?: readonly Market[];
 }
 
@@ -171,27 +179,54 @@ async function checkSample(site: RoyalSite, sailings: RawSailing[], ctx: Context
   }
 }
 
+/**
+ * What to add to a sailing's prices so that they include taxes and fees, or null when that can't be told.
+ * `same` is the same sailing in a country with the same currency whose prices always include them.
+ */
+export function taxToAdd(site: RoyalSite, d: any, unclear: boolean, same?: any): number | null {
+  if (!unclear && d.includesTaxesAndFees !== false) return 0;
+  const stated = d.taxesAndFees?.amount;
+  const tax = typeof stated === 'number' && stated > 0 ? stated : null;
+  if (!unclear) return tax;
+  const rooms = (x: any) => lowest(site, (x?.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]));
+  const theirs = rooms(same);
+  const gaps = [...rooms(d)].flatMap(([cabin, price]) => theirs.has(cabin) ? [theirs.get(cabin)! - price] : []);
+  const all = (gap: number) => gaps.length > 0 && gaps.every(g => Math.abs(g - gap) <= 3);
+  return all(0) ? 0 : tax !== null && all(tax) ? tax : null; // river cruises state no tax
+}
+
 /** Other countries' prices. One answer covers every date of a cruise, so most sailings need no request of their own. */
 export async function readItineraries(site: RoyalSite, sailings: RawSailing[], ctx: Context): Promise<void> {
   const key = (code: unknown, date: unknown) => `${code}|${dayOf(date)}`;
   const waiting = new Map(sailings.map(s => [key(s.code, s.sailDate), s]));
-  let requests = 0, found = 0;
-  await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 6, 200, async sailing => {
+  const unclear = !!site.taxUnclear?.includes(ctx.market);
+  let requests = 0, found = 0, added = 0, unknown = 0;
+  // Celebrity began refusing on 2026-12-29 after nine countries in a row at twice this pace.
+  await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 3, 300, async sailing => {
     if (!waiting.has(key(sailing.code, sailing.sailDate))) return;
     requests++;
     const answer = await askItinerary(site, ctx, sailing);
+    const same = new Map<string, any>();
+    if (unclear && answer?.sailings?.length) {
+      const german = await askItinerary(site, { market: 'DE', currency: 'EUR' }, sailing);
+      for (const d of german?.sailings ?? []) if (d.includesTaxesAndFees === true) same.set(key(d.packageCode, d.sailDate), d);
+    }
     for (const d of answer?.sailings ?? []) {
       const known = waiting.get(key(d.packageCode, d.sailDate));
       if (!known) continue;
       waiting.delete(key(d.packageCode, d.sailDate));
       found++;
-      const fares = [...lowest(site, (d.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]))].map(([cabin, price]) => ({ cabin, price }));
-      const taxesIncluded = d.includesTaxesAndFees === false && !site.taxUnclear?.includes(ctx.market) ? false : undefined;
+      const tax = taxToAdd(site, d, unclear, same.get(key(d.packageCode, d.sailDate)));
+      if (tax) added++;
+      if (tax === null) unknown++;
+      const fares = [...lowest(site, (d.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]))]
+        .map(([cabin, price]) => ({ cabin, price: Math.round((price + (tax ?? 0)) * 100) / 100 }));
+      const taxesIncluded = tax === null ? false : undefined;
       ctx.add({ ...known, returnDate: d.endDate, taxesIncluded, fares });
     }
     waiting.delete(key(sailing.code, sailing.sailDate)); // not offered in this country
   }, ctx.outOfTime);
-  ctx.log(`${found} sailings offered in ${ctx.market}, ${requests} requests`);
+  ctx.log(`${found} sailings offered in ${ctx.market}, ${requests} requests, taxes added to ${added}, not known for ${unknown}`);
   ctx.coverage(sailings.length - waiting.size, sailings.length);
 }
 
