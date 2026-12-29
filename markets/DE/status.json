@@ -100,16 +100,16 @@
   "explora": {
     "line": "explora",
     "market": "DE",
-    "status": "failed",
-    "startedAt": "2026-12-29T21:25:10.446Z",
-    "finishedAt": "2026-12-29T21:25:13.114Z",
-    "sailings": 0,
-    "fares": 0,
+    "status": "ok",
+    "startedAt": "2026-12-29T22:32:25.232Z",
+    "finishedAt": "2026-12-29T22:32:31.055Z",
+    "sailings": 785,
+    "fares": 785,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "explorajourneys.com/bin/coveo/auth/token asked us to wait 30 minutes; only 0 sailings, expected at least 150",
-    "lastGoodAt": null
+    "expected": 785,
+    "read": 785,
+    "message": null,
+    "lastGoodAt": "2026-12-29T22:32:31.055Z"
   },
   "holland-america": {
     "line": "holland-america",

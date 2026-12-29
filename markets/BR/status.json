@@ -54,5 +54,19 @@
     "read": null,
     "message": "explorajourneys.com/br/en/journey.sitemap.xml asked us to wait 30 minutes; only 0 sailings, expected at least 150",
     "lastGoodAt": null
+  },
+  "azamara": {
+    "line": "azamara",
+    "market": "BR",
+    "status": "ok",
+    "startedAt": "2026-12-29T22:32:25.228Z",
+    "finishedAt": "2026-12-29T22:34:37.525Z",
+    "sailings": 527,
+    "fares": 1786,
+    "rejected": 0,
+    "expected": 527,
+    "read": 527,
+    "message": null,
+    "lastGoodAt": "2026-12-29T22:34:37.525Z"
   }
 }

@@ -17,15 +17,15 @@
     "line": "celebrity",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T22:02:39.569Z",
-    "finishedAt": "2026-12-29T22:03:25.579Z",
-    "sailings": 2219,
-    "fares": 7324,
+    "startedAt": "2026-12-29T22:32:25.234Z",
+    "finishedAt": "2026-12-29T22:35:40.492Z",
+    "sailings": 2218,
+    "fares": 7325,
     "rejected": 0,
-    "expected": 750,
+    "expected": 749,
     "read": 749,
     "message": null,
-    "lastGoodAt": "2026-12-29T22:03:25.579Z"
+    "lastGoodAt": "2026-12-29T22:35:40.492Z"
   },
   "holland-america": {
     "line": "holland-america",
@@ -59,15 +59,15 @@
     "line": "royal-caribbean",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T22:02:39.568Z",
-    "finishedAt": "2026-12-29T22:03:43.332Z",
-    "sailings": 3424,
-    "fares": 13275,
+    "startedAt": "2026-12-29T22:32:25.234Z",
+    "finishedAt": "2026-12-29T22:34:05.651Z",
+    "sailings": 3430,
+    "fares": 13293,
     "rejected": 0,
     "expected": 1132,
-    "read": 1132,
+    "read": 1131,
     "message": null,
-    "lastGoodAt": "2026-12-29T22:03:43.332Z"
+    "lastGoodAt": "2026-12-29T22:34:05.651Z"
   },
   "virgin-voyages": {
     "line": "virgin-voyages",
