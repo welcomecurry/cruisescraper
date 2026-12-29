@@ -28,6 +28,10 @@ test('Seabourn: the public price of each suite type, and no fare for a missing o
   assert.equal(s.soldOut, undefined);
   assert.deepEqual(saved('seabourn', parseDoc({ ...doc, price_USD_OV_anonymous_d: 0 })).soldOut, ['OCEANVIEW']);
   assert.equal(s.bookingUrl, 'https://www.seabourn.com/en/us/find-a-cruise/e9n14j/6937');
+  // In Germany the search answers in euros, and visitors get the site for Europe.
+  const europe = parseDoc({ ...doc, price_EUR_OV_anonymous_d: 7499 }, 'DE');
+  assert.deepEqual(europe.fares, [{ cabin: 'OCEANVIEW', price: 7499, currency: 'EUR' }]);
+  assert.equal(europe.bookingUrl, 'https://www.seabourn.com/en/eu/find-a-cruise/e9n14j/6937');
   assert.deepEqual(saved('seabourn', parseDoc({ ...doc, soldOut: true })).fares, []);
   assert.equal(saved('seabourn', parseDoc({ ...doc, taxesAndFeesCombined_USD_anonymous: false })).taxesIncluded, false);
 });
@@ -81,6 +85,8 @@ test('Crystal: US prices of rooms on sale for two, at the price its page shows n
   assert.deepEqual(parseSuites([suite, { ...suite, currency: 'GBP', priceDouble: 100 }, { ...suite, availability: 0, priceDouble: 90 },
     { ...suite, category: 'Single Ocean View', priceDouble: 80 }, { ...suite, category: 'Aquamarine Suite', priceDouble: 6700, priceDoubleEBB10: null, priceDoubleEBB20: null }]),
   [{ cabin: 'OCEANVIEW', price: 4360, currency: 'USD' }, { cabin: 'SUITE', price: 7300, currency: 'USD' }]);
+  const pounds = { ...suite, currency: 'GBP', portCharge: 400, priceDouble: 3800, priceDoubleEBB10: 3420, priceDoubleEBB20: 3420 };
+  assert.deepEqual(parseSuites([suite, pounds], 'GBP'), [{ cabin: 'OCEANVIEW', price: 3820, currency: 'GBP' }]);
   assert.deepEqual(crystalHit({ slug: 'x', isOnWaitList: true }, [suite]).fares, []);
   assert.equal(cabinFor('PREMIUM VERANDA'), 'BALCONY');
   assert.equal(cabinFor('SAPPHIRE VERANDA SUITE'), 'SUITE');

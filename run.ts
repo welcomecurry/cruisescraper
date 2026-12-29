@@ -4,8 +4,8 @@
  * Exits 1 if one failed.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { isMarket, type Market } from './lib/markets.ts';
-import { runScraper } from './lib/run.ts';
+import { EURO, isMarket, type Market } from './lib/markets.ts';
+import { type Result, runScraper, sameFor } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
 export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages',
@@ -27,9 +27,14 @@ for (const arg of process.argv.slice(2)) {
 }
 if (!turns.size) { console.error('Name at least one line'); process.exit(2); }
 
+/** The price in euros of each line that has one for all euro countries. */
+const inEuros = new Map<string, Result>();
+
 async function run(line: string, market: Market): Promise<RunStatus> {
   const scraper: Scraper = (await import(`./scrapers/${line}.ts`)).default;
-  const result = await runScraper(scraper, { market, budgetMs: END - Date.now() });
+  const oneEuro = scraper.oneEuroPrice && EURO.includes(market), known = oneEuro && inEuros.get(line);
+  const result = known ? sameFor(known, market) : await runScraper(scraper, { market, budgetMs: END - Date.now() });
+  if (oneEuro && result.report.status === 'ok') inEuros.set(line, result);
   writeFileSync(`out/${line}.${market}.json`, JSON.stringify(result));
   const { status, sailings, fares, message } = result.report;
   const label = `[${line} ${market}]`;

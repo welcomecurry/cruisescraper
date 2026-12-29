@@ -3,6 +3,7 @@
  * "Fares include destination fees (i.e., fees, charges, tolls and taxes ...)", its pages say, and tips are included.
  */
 import { eachLimit, fetchJson, fetchText, sleep, UnexpectedResponseError } from '../lib/http.ts';
+import { EURO, MARKETS, type Market } from '../lib/markets.ts';
 import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
 
 const SITE = 'https://www.crystalcruises.com';
@@ -19,11 +20,12 @@ export function cabinFor(category: string): Cabin | null {
 /**
  * The lowest price on sale. EBB10 and EBB20 are the "Explorer fares" the site shows as the price now: lower, and paid in
  * full when booking. The data leaves out port charges and the page adds them: 3,760 + 600 = $4,360 (2027-06-14 from Seward).
+ * Each room is there five times, with its own price in US, Canadian and Australian dollars, pounds and euros.
  */
-export const parseSuites = (suites: any[]): RawFare[] => suites.flatMap(s => {
+export const parseSuites = (suites: any[], currency = 'USD'): RawFare[] => suites.flatMap(s => {
   const cabin = cabinFor(s.category ?? '');
   const prices = [s.priceDouble, s.priceDoubleEBB10, s.priceDoubleEBB20].filter(p => p > 0);
-  return s.currency === 'USD' && s.availability > 0 && cabin && prices.length ? [{ cabin, price: Math.min(...prices) + (s.portCharge ?? 0), currency: 'USD' }] : [];
+  return s.currency === currency && s.availability > 0 && cabin && prices.length ? [{ cabin, price: Math.min(...prices) + (s.portCharge ?? 0), currency }] : [];
 });
 
 export function readSuites(html: string): any[] {
@@ -33,7 +35,7 @@ export function readSuites(html: string): any[] {
   return suites;
 }
 
-export function parseHit(hit: any, suites: any[]): RawSailing {
+export function parseHit(hit: any, suites: any[], currency = 'USD'): RawSailing {
   const ports: any[] = hit.itinerary ?? [];
   return {
     code: hit.voyageNumber, sailDate: hit.embarkDate, returnDate: hit.debarkDate, nights: hit.days,
@@ -41,13 +43,18 @@ export function parseHit(hit: any, suites: any[]): RawSailing {
     ports: ports.map(p => p.city).filter((p, i, all) => p && !/^cruising/i.test(p) && p !== all[i - 1]),
     bookingUrl: `${SITE}/cruises/${hit.slug}`, 
     // On the waiting list the page sells nothing, even where a room still counts as free.
-    fares: hit.isOnWaitList ? [] : parseSuites(suites),
+    fares: hit.isOnWaitList ? [] : parseSuites(suites, currency),
     soldOut: suites.flatMap(s => hit.isOnWaitList || s.availability === 0 ? cabinFor(s.category ?? '') ?? [] : []),
   };
 }
 
+/** One site for all countries. New Zealand, Japan and the others have no price in their own currency. */
+const COUNTRIES: Market[] = ['US', 'CA', 'GB', 'AU', ...EURO];
+
 export default {
   line: 'crystal',
+  markets: COUNTRIES,
+  oneEuroPrice: true,
   minSailings: 100,
   taxesIncluded: true,
   priceBasis: 'lowest public fare paid in full at booking, tips and drinks included',
@@ -67,7 +74,7 @@ export default {
       await sleep(400);
     }
     const read = await eachLimit(hits, 3, 200, async hit => {
-      ctx.add(parseHit(hit, readSuites(await fetchText(`${SITE}/cruises/${hit.slug}`))));
+      ctx.add(parseHit(hit, readSuites(await fetchText(`${SITE}/cruises/${hit.slug}`)), MARKETS[ctx.market].currency));
     }, ctx.outOfTime);
     ctx.coverage(read, total);
   },
