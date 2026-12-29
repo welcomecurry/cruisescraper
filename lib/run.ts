@@ -1,0 +1,54 @@
+import { normalise } from './normalise.ts';
+import { SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
+
+export const MARKET = 'US';
+
+/** Runs one scraper. Never throws: a failure is part of the report. */
+export async function runScraper(
+  scraper: Scraper,
+  { budgetMs = 40 * 60_000, now = () => new Date(), log = console.log as (m: string) => void } = {},
+): Promise<{ report: RunReport; file: LineFile }> {
+  const started = now();
+  const today = started.toISOString().slice(0, 10);
+  const sailings = new Map<string, Sailing>();
+  const reasons = new Map<string, number>();
+  let read: number | null = null, expected: number | null = null, error: string | null = null;
+
+  try {
+    await scraper.scrape({
+      log: m => log(`[${scraper.line}] ${m}`),
+      add: raw => {
+        const s = normalise(scraper.line, raw, today);
+        if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
+        else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) sailings.set(s.id, s);
+      },
+      coverage: (r, e) => { read = r; expected = e; },
+      outOfTime: () => now().getTime() - started.getTime() > budgetMs,
+    });
+  } catch (err) {
+    error = (err as Error).message;
+  }
+
+  const list = [...sailings.values()].sort((a, b) => a.id < b.id ? -1 : 1);
+  const fares = list.reduce((n, s) => n + s.fares.length, 0);
+  const notes: string[] = [];
+  if (error) notes.push(error);
+  if (list.length < scraper.minSailings) notes.push(`only ${list.length} sailings, expected at least ${scraper.minSailings}`);
+  if (list.length && !fares) notes.push('no fares');
+  const short = read !== null && expected !== null && read < expected * 0.95;
+  if (short) notes.push(`read ${read} of ${expected}`);
+
+  const useless = list.length < scraper.minSailings || !fares;
+  const status = useless ? 'failed' : error || short ? 'partial' : 'ok';
+  if (reasons.size) log(`[${scraper.line}] rejected: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(', ')}`);
+
+  const finishedAt = now().toISOString();
+  return {
+    report: {
+      line: scraper.line, market: MARKET, status, startedAt: started.toISOString(), finishedAt,
+      sailings: list.length, fares, rejected: [...reasons.values()].reduce((a, b) => a + b, 0),
+      expected, read, message: notes.join('; ') || null,
+    },
+    file: { schema: SCHEMA_VERSION, line: scraper.line, market: MARKET, checkedAt: finishedAt, sailings: list },
+  };
+}

@@ -1,164 +1,64 @@
-/**
- * Norwegian Cruise Line scraper
- * Step 1: search endpoint → itinerary codes
- * Step 2: per-itinerary endpoint → all sailing dates + per-stateroom prices
- *
- * Env: TRACKER_API_URL, TRACKER_API_SECRET
- * Run: npx tsx scrapers/ncl.ts
- */
+/** Norwegian: the search lists itinerary codes, then one call per itinerary returns every date and cabin price. */
+import { eachLimit, fetchJson, sleep } from '../lib/http.ts';
+import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
-const API_URL    = process.env.TRACKER_API_URL!;
-const API_SECRET = process.env.TRACKER_API_SECRET!;
+const API = 'https://www.ncl.com/api/vacations';
+const PAGE = 50;
+const HEADERS = { Origin: 'https://www.ncl.com', Referer: 'https://www.ncl.com/cruises' };
 
-const NCL_SEARCH   = 'https://www.ncl.com/api/vacations/search';
-const NCL_SAILING  = 'https://www.ncl.com/api/vacations/sailings';
-const CRUISE_LINE_ID = 'ncl';
-const MARKET        = 'en_US';
-const CURRENCY      = 'USD';
-const PAGE_SIZE     = 50;
-
-const CABIN_MAP: Record<string, string> = {
-  INSIDE:    'INTERIOR',
-  OCEANVIEW: 'OCEANVIEW',
-  BALCONY:   'BALCONY',
-  MINISUITE: 'MINI_SUITE',
-  STUDIO:    'INTERIOR',  // solo cabins — map to interior
-  SUITE:     'SUITE',
-  HAVEN:     'SUITE',
+const CABINS: Record<string, Cabin> = {
+  INSIDE: 'INTERIOR', OCEANVIEW: 'OCEANVIEW', BALCONY: 'BALCONY', MINISUITE: 'MINI_SUITE', SUITE: 'SUITE', HAVEN: 'SUITE',
+  // STUDIO is left out: it is priced for one person, so it does not compare with the others.
 };
+const SHIPS = ['Aqua', 'Bliss', 'Breakaway', 'Dawn', 'Encore', 'Epic', 'Escape', 'Gem', 'Getaway', 'Jade', 'Jewel', 'Joy',
+  'Luna', 'Pearl', 'Prima', 'Sky', 'Spirit', 'Star', 'Sun', 'Viva'];
 
-const HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-  'Accept':     'application/json',
-  'Origin':     'https://www.ncl.com',
-  'Referer':    'https://www.ncl.com/cruises',
-};
-
-function delay(ms: number) { return new Promise(r => setTimeout(r, ms)); }
-
-async function apiCall(fn: string, ...args: unknown[]) {
-  const READ = new Set(['getStats']);
-  const body = READ.has(fn) ? args : [API_SECRET, ...args];
-  const res = await fetch(`${API_URL}/_api/${fn}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`API /${fn} → ${res.status}`);
-  return (await res.json() as any).result;
+/** Itinerary codes start with the ship: GEM7TPA... is Norwegian Gem. */
+export function shipFromCode(code: string): string | null {
+  const name = /^[A-Z]+/.exec(code)?.[0];
+  const ship = SHIPS.find(s => s.toUpperCase() === name);
+  return ship ? `Norwegian ${ship}` : null;
 }
 
-async function fetchAllItineraryCodes(): Promise<string[]> {
-  const codes = new Set<string>();
-  let offset = 0;
-
-  while (true) {
-    const url = `${NCL_SEARCH}?guests=2&limit=${PAGE_SIZE}&offset=${offset}`;
-    const res  = await fetch(url, { headers: HEADERS });
-    if (!res.ok) throw new Error(`NCL search ${res.status} at offset ${offset}`);
-    const json = await res.json() as any;
-
-    for (const itin of json.itineraries ?? []) {
-      if (itin.code) codes.add(itin.code);
-    }
-
-    const total: number = json.total ?? 0;
-    offset += PAGE_SIZE;
-    if (offset >= total) break;
-    await delay(500);
+export function parseItinerary(code: string, data: any): RawSailing[] {
+  const it = data?.itineraryDetails ?? {};
+  const byDate = new Map<string, any[]>();
+  for (const room of data?.pricingStateRooms ?? []) {
+    const date = room.sailStartDate?.split('T')[0];
+    if (date) byDate.set(date, [...(byDate.get(date) ?? []), room]);
   }
-
-  return [...codes];
+  return [...byDate].map(([sailDate, rooms]) => ({
+    code, sailDate, returnDate: rooms[0].sailEndDate, nights: it.duration?.itinerary, ship: shipFromCode(code),
+    itinerary: it.title, departurePort: it.embarkationPort?.title, departurePortCode: it.embarkationPort?.code,
+    region: it.destinations?.[0]?.title ?? it.destinations?.[0]?.code, ports: (it.portsOfCall ?? []).map((p: any) => p.title),
+    bookingUrl: `https://www.ncl.com/cruises/${code}`,
+    fares: rooms.flatMap(r => {
+      const cabin = CABINS[r.stateroomType];
+      return cabin && r.status === 'AVAILABLE' ? [{ cabin, price: r.combinedPrice, currency: r.currencyCode }] : [];
+    }),
+  }));
 }
 
-async function fetchSailingPrices(itinCode: string) {
-  const url = `${NCL_SAILING}/${itinCode}?guests=2`;
-  const res  = await fetch(url, { headers: HEADERS });
-  if (res.status === 404) return null; // itinerary no longer sold
-  if (!res.ok) throw new Error(`NCL sailings ${res.status} for ${itinCode}`);
-  return res.json() as Promise<any>;
-}
-
-async function main() {
-  console.log(`[NCL] Starting — ${new Date().toISOString()}`);
-  const { run_id } = await apiCall('startScrapeRun', CRUISE_LINE_ID);
-
-  let sailingsScraped = 0;
-  let pricesInserted  = 0;
-
-  try {
-    const codes = await fetchAllItineraryCodes();
-    console.log(`[NCL] ${codes.length} itinerary codes found`);
-
-    for (const code of codes) {
-      const data = await fetchSailingPrices(code);
-      if (!data) continue;
-
-      const itin = data.itineraryDetails ?? {};
-      const ports = (itin.portsOfCall ?? []).map((p: any) => p.title).filter(Boolean);
-
-      // Group pricingStateRooms by sailing date to build one record per sailing
-      const bySailing = new Map<string, any[]>();
-      for (const sr of data.pricingStateRooms ?? []) {
-        const date = sr.sailStartDate?.split('T')[0];
-        if (!date) continue;
-        if (!bySailing.has(date)) bySailing.set(date, []);
-        bySailing.get(date)!.push(sr);
-      }
-
-      for (const [sailDate, staterooms] of bySailing) {
-        const first = staterooms[0];
-        const sailingRecord = {
-          cruise_line_id:      CRUISE_LINE_ID,
-          sailing_code:        `${code}_${sailDate}`,
-          itinerary_name:      itin.title ?? null,
-          departure_port:      itin.embarkationPort?.title ?? null,
-          departure_port_code: itin.embarkationPort?.code ?? null,
-          destination_region:  itin.destinations?.[0]?.code ?? null,
-          duration_nights:     itin.duration?.itinerary ?? null,
-          sail_date:           sailDate,
-          return_date:         first?.sailEndDate?.split('T')[0] ?? null,
-          ports_of_call:       ports,
-          booking_url: `https://www.ncl.com/cruises/${code}`,
-        };
-
-        const sailing_id = await apiCall('upsertSailing', sailingRecord);
-        sailingsScraped++;
-
-        const seen = new Set<string>();
-        for (const sr of staterooms) {
-          const cabin_type = CABIN_MAP[sr.stateroomType];
-          if (!cabin_type)                          continue;
-          if (!sr.combinedPrice || sr.status !== 'AVAILABLE') continue;
-          if (seen.has(cabin_type))                 continue; // keep cheapest (first)
-          seen.add(cabin_type);
-
-          await apiCall('insertPriceSnapshot', {
-            sailing_id,
-            cabin_type,
-            price_per_person: sr.combinedPrice,
-            currency_code:    sr.currencyCode ?? CURRENCY,
-            market:           MARKET,
-            is_available:     true,
-          });
-          pricesInserted++;
-        }
-
-        await delay(100);
-      }
-
-      console.log(`[NCL] ${code} — ${sailingsScraped} sailings so far`);
-      await delay(400);
+export default {
+  line: 'ncl',
+  minSailings: 700,
+  async scrape(ctx) {
+    const codes = new Set<string>();
+    let total = Infinity;
+    for (let offset = 0; offset < total; offset += PAGE) {
+      const json = await fetchJson(`${API}/search?guests=2&limit=${PAGE}&offset=${offset}`, { headers: HEADERS });
+      total = json?.total ?? 0;
+      for (const it of json?.itineraries ?? []) if (it.code) codes.add(it.code);
+      await sleep(400);
     }
+    ctx.log(`${codes.size} of ${total} itineraries listed`);
 
-    await apiCall('completeScrapeRun', run_id, sailingsScraped, pricesInserted);
-    console.log(`[NCL] Done — ${sailingsScraped} sailings, ${pricesInserted} prices`);
-
-  } catch (err: any) {
-    console.error('[NCL] Error:', err.message);
-    await apiCall('failScrapeRun', run_id, err.message);
-    process.exit(1);
-  }
-}
-
-main();
+    let read = 0;
+    const done = await eachLimit([...codes], 3, 300, async code => {
+      const data = await fetchJson(`${API}/sailings/${code}?guests=2`, { headers: HEADERS, allowMissing: true });
+      if (data) parseItinerary(code, data).forEach(ctx.add);
+      if (++read % 100 === 0) ctx.log(`${read} itineraries read`);
+    }, ctx.outOfTime);
+    ctx.coverage(done, total);
+  },
+} satisfies Scraper;
