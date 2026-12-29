@@ -279,7 +279,7 @@ test('other countries: one answer prices every date of a cruise, each by its own
 });
 
 test('Royal Caribbean and Celebrity: taxes are added once, and only when the site states them', () => {
-  const day = (amount: number, flag: boolean, tax?: number) => ({ includesTaxesAndFees: flag, ...(tax && { taxesAndFees: { amount: tax } }), rooms: [{ code: 'BALCONY', pricing: { amount } }] });
+  const day = (amount: number, flag: boolean, tax?: number) => ({ includesTaxesAndFees: flag, ...(tax !== undefined && { taxesAndFees: { amount: tax } }), rooms: [{ code: 'BALCONY', pricing: { amount } }] });
   assert.equal(taxToAdd(celebrity, day(700, true, 146), false), 0);
   assert.equal(taxToAdd(celebrity, day(700, false, 146), false), 146);
   assert.equal(taxToAdd(celebrity, day(700, false), false), null);
