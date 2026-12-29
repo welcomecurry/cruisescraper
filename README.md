@@ -57,7 +57,7 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | Carnival | US AU | The UK site shows no prices, and Canada gets the US ones |
 | Disney | US GB DE | The other EU addresses show US dollars. Canada and Australia show the US price converted |
 | Azamara | US CA GB IE DE FR IT AU ES BR DK FI NO NZ SE | An edition and currency per country |
-| Cunard | US GB AU DE | |
+| Cunard | US GB AU DE JP | Canada shares the US site, and Ireland the UK one |
 | Holland America, Seabourn | US CA GB AU IE DE FR IT NL AT ES BE FI | The search answers in the currency it is asked for. One site and one price for all of Europe. New Zealand gets the US prices |
 | Crystal | the same | One site. Each room has a price in five currencies |
 | Virgin | the same and NZ | Its booking service knows six currencies. One price in euros |
