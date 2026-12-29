@@ -40,5 +40,19 @@
     "read": 6497,
     "message": null,
     "lastGoodAt": "2026-12-29T06:58:28.202Z"
+  },
+  "azamara": {
+    "line": "azamara",
+    "market": "NZ",
+    "status": "ok",
+    "startedAt": "2026-12-29T17:11:38.494Z",
+    "finishedAt": "2026-12-29T17:13:38.795Z",
+    "sailings": 527,
+    "fares": 1788,
+    "rejected": 0,
+    "expected": 527,
+    "read": 527,
+    "message": null,
+    "lastGoodAt": "2026-12-29T17:13:38.795Z"
   }
 }
