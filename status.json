@@ -222,5 +222,19 @@
     "read": 784,
     "message": null,
     "lastGoodAt": "2026-12-29T16:21:30.590Z"
+  },
+  "oceania": {
+    "line": "oceania",
+    "market": "US",
+    "status": "ok",
+    "startedAt": "2026-12-29T15:27:38.689Z",
+    "finishedAt": "2026-12-29T17:10:11.635Z",
+    "sailings": 566,
+    "fares": 1507,
+    "rejected": 0,
+    "expected": 566,
+    "read": 566,
+    "message": null,
+    "lastGoodAt": "2026-12-29T17:10:11.635Z"
   }
 }
