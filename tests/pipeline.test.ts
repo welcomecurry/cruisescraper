@@ -283,6 +283,7 @@ test('Royal Caribbean and Celebrity: taxes are added once, and only when the sit
   assert.equal(taxToAdd(celebrity, day(700, true, 146), false), 0);
   assert.equal(taxToAdd(celebrity, day(700, false, 146), false), 146);
   assert.equal(taxToAdd(celebrity, day(700, false), false), null);
+  assert.equal(taxToAdd(celebrity, day(700, false, 0), false), 0);
   // Italy and Spain at Celebrity: Germany's price tells which of the two it is.
   assert.equal(taxToAdd(celebrity, day(941, false, 146), true, day(941, true, 146)), 0);
   assert.equal(taxToAdd(celebrity, day(795, false, 146), true, day(941, true, 146)), 146);
