@@ -61,6 +61,8 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | Holland America, Seabourn | US CA GB AU IE DE FR IT NL AT ES BE FI | The search answers in the currency it is asked for. One site and one price for all of Europe. New Zealand gets the US prices |
 | Crystal | the same | One site. Each room has a price in five currencies |
 | Virgin | the same and NZ | Its booking service knows six currencies. One price in euros |
+| Explora | US CA GB IE DE FR IT NL AU AT ES BR BE NZ | An edition and currency per country. The others get the international one |
+| Oceania | US | Its country chooser can be set to the UK, but the prices stay in US dollars for a visitor from the US, which GitHub is |
 | Princess | US | Its UK and Australian sites publish no pages of single cruises (404) |
 | Silversea | US | Its price service goes by where the visitor is, and GitHub is in the US |
 | Atlas, Four Seasons | US | One price for everyone, in US dollars |
