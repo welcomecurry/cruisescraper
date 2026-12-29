@@ -72,7 +72,8 @@ export default {
   async scrape(ctx) {
     const currency = MARKETS[ctx.market].currency;
     const { allSailings: sailings } = await ask(SAILINGS, { input: { currencyCode: currency, travelParty: 2 } });
-    const read = await eachLimit(sailings as any[], 3, 250, async s => {
+    // One at a time: it refused everything (401 and 403) after four quick full reads on 2026-12-29.
+    const read = await eachLimit(sailings as any[], 1, 1_000, async s => {
       const { cabinCategoriesAvailability: cabins } = await ask(CABINS, { value: {
         accessKeys: [], cabins: [{ cabinSeqNo: 1, isAccessible: false, travelParty: [{ ageCategory: 'ADULT', count: 2 }] }], currencyCode: currency, voyageId: voyageId(s),
       } });

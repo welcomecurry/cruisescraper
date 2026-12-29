@@ -243,10 +243,10 @@ test('prices that all move at once are not saved', async () => {
   assert.equal(publish(dir, await runScraper(many(450), at('2026-12-31'))).status, 'ok');
 });
 
-test('a line that failed rests until the nightly read', () => {
-  const lines = plan('between', { ncl: { status: 'failed' }, carnival: { status: 'partial' } });
-  assert.ok(!lines.includes('ncl') && lines.includes('carnival') && lines.includes('royal-caribbean'));
-  assert.ok(plan('nightly', { ncl: { status: 'failed' } }).includes('ncl'));
+test('every line is read in every check, MSC and lines that failed before too', () => {
+  const lines = plan('between');
+  assert.ok(lines.includes('ncl') && lines.includes('msc:CA') && lines.includes('virgin-voyages'));
+  assert.deepEqual(plan('nightly'), lines);
   assert.deepEqual(plan('ncl:CA  carnival'), ['ncl:CA', 'carnival']);
 });
 
@@ -300,7 +300,7 @@ test('Royal Caribbean and Celebrity: taxes are added once, and only when the sit
 });
 
 test('every country of every line gets its turn within the nights planned, and only once', () => {
-  const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', {}, new Date(Date.UTC(2027, 0, 1 + i)))).flat();
+  const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', new Date(Date.UTC(2027, 0, 1 + i)))).flat();
   assert.ok(nights.indexOf('celebrity:US') < nights.indexOf('celebrity:CA'));
   assert.deepEqual(nights.filter(t => !t.endsWith(':US')).sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
 });

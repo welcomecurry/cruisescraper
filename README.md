@@ -15,7 +15,7 @@ Needs Node 22.18 or newer. Disney, MSC, Silversea and Atlas also need `npm ci &&
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - Four workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
   - `scrape.yml`, 04:00 UTC: US fares of every line, about 14 minutes, because Princess has a page per cruise.
-  - `check.yml`, every 4 hours in between: the same lines again, without MSC. A miss is only a warning, and a line that failed rests until the nightly read.
+  - `check.yml`, every 4 hours in between: the same lines again. A miss is only a warning, and a line that failed gets its next try then.
   - `countries.yml`, every night at 05:30 UTC: a sixth of the other countries, so each is read every sixth night. Royal Caribbean and Celebrity read their US prices again first, so both are from the same hour. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
   - `slow.yml`, every 4 hours beside the others: Oceania, whose site asks for 10 seconds between requests. It takes over an hour and a half, which does not fit the free minutes of a private repository.
 - GitHub's own schedule cannot be relied on: it had started nothing here by 2026-12-29 14:00 UTC. `timer.sql` starts the same workflows from the app's Supabase database, once it is installed there with a GitHub token. Each has spare start times. `started.json` on the `data` branch says when each last read, and the spare starts then do nothing.

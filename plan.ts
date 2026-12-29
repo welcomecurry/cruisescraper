@@ -6,11 +6,11 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages'];
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages',
+  // Its Canadian site stands in for the US one, which refuses.
+  'msc:CA'];
 /** In a job of its own, every 4 hours: its site asks for 10 seconds between requests. */
 const SLOW = ['oceania'];
-/** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. */
-const ONCE = ['msc:CA'];
 
 /**
  * Other countries. One country of Royal Caribbean takes 5 minutes, so all of them take over an hour. GitHub's free
@@ -31,10 +31,9 @@ export const COUNTRIES: Record<string, Market[]> = {
 /** Their US prices are read again just before the other countries', so that both are from the same hour. It takes a minute. */
 const WITH_US = ['royal-caribbean', 'celebrity'];
 
-export function plan(name: string, status: Record<string, { status: string }> = {}, now = new Date()): string[] {
-  if (name === 'nightly') return [...LINES, ...ONCE];
-  // A line that refused or failed gets a rest until the nightly read, instead of more requests.
-  if (name === 'between') return LINES.filter(line => status[line]?.status !== 'failed');
+export function plan(name: string, now = new Date()): string[] {
+  // A line that refused stops at its first request, and gets its next try 4 hours later.
+  if (name === 'nightly' || name === 'between') return LINES;
   if (name === 'slow') return SLOW;
   if (name === 'countries') {
     const night = Math.floor(now.getTime() / 86_400_000) % NIGHTS;
@@ -71,6 +70,6 @@ if (import.meta.main) {
   else {
     // Saved with the fares, so a run that never got that far does not count.
     if (name in HOURS) writeFileSync(join(dir, 'started.json'), JSON.stringify({ ...started, [name]: new Date().toISOString() }, null, 2) + '\n');
-    console.log(plan(name, read('status.json')).join(' '));
+    console.log(plan(name).join(' '));
   }
 }
