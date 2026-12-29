@@ -9,7 +9,7 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
 import { COUNTRIES, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
+import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -290,4 +290,11 @@ test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
   assert.deepEqual([s.itinerary, s.ports, s.region], ['7-Night Mediterranean Cruise from Palermo', ['Barcelona, Spain'], 'Mediterranean']);
   assert.deepEqual(s.fares.map(f => [f.cabin, f.price]), [['INTERIOR', 1559], ['SUITE', 4489]]);
   assert.equal(mscUrl('www.msccruises.ca', 'ER1', '2027-03-03'), 'https://www.msccruises.ca/search-result?departureDateFrom=03%2F03%2F2027&departureDateTo=03%2F03%2F2027&passengers=2%7C0%7C0%7C0&cids=ER1');
+});
+
+test('Royal Caribbean: ports of call leave out sea days, the start and the end', () => {
+  const day = (activity: string, name: string, region: string | null) => ({ ports: [{ activity, port: { name, region } }] });
+  assert.deepEqual(portsOfCall([day('EMBARK', 'San Diego', 'California'), day('CRUISING', 'Cruising', null), day('DOCKED', 'Ensenada', 'Mexico'),
+    day('TENDERED', 'Catalina Island', 'California'), day('DEBARK', 'San Diego', 'California')]), ['Ensenada, Mexico', 'Catalina Island, California']);
+  assert.deepEqual(portsOfCall(undefined), []);
 });

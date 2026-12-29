@@ -38,7 +38,7 @@ const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination) {
         sailings {
           id
           sailDate
-          itinerary { code name departurePort { code name } destination { code name } }
+          itinerary { code name departurePort { code name } destination { code name } days { ports { activity port { name region } } } }
           stateroomClassPricing { price { value currency { code } } stateroomClass { id } }
         }
       }
@@ -99,6 +99,12 @@ export function bookingUrl(host: string, code: string, sailDate: string, market:
   return `https://${host}/itinerary/${encodeURIComponent(code)}?${params}`;
 }
 
+/** Where the ship stops, without the days at sea, the start and the end. */
+export function portsOfCall(days: any): string[] {
+  const calls: any[] = (days ?? []).flatMap((d: any) => d.ports ?? []).filter((p: any) => p.port?.name && !/CRUISING|EMBARK|DEBARK/.test(p.activity ?? ''));
+  return [...new Set(calls.map(p => [p.port.name, p.port.region].filter(Boolean).join(', ')))];
+}
+
 export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
   const session = randomUUID();
   const cruises = new Map<string, any>();
@@ -134,7 +140,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
       return [{
         code: it.code, sailDate: s.sailDate, nights: master.totalNights, ship: master.ship?.name,
         itinerary: it.name, departurePort: it.departurePort?.name, departurePortCode: it.departurePort?.code,
-        region: it.destination?.name ?? it.destination?.code, bookingUrl: bookingUrl(site.host, it.code, s.sailDate, ctx.market), fares: searchFares(site, s.stateroomClassPricing ?? []),
+        ports: portsOfCall(it.days), region: it.destination?.name ?? it.destination?.code, bookingUrl: bookingUrl(site.host, it.code, s.sailDate, ctx.market), fares: searchFares(site, s.stateroomClassPricing ?? []),
       }];
     });
   });
