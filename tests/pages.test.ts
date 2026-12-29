@@ -81,10 +81,11 @@ test('Oceania: only categories on sale, not those with a waiting list, and no da
     <td class="fare-fare2">${price}</td> <td class="fare-availabilty"> <a href="/plan-a-cruise/NAU270105/">${state}</a> </td> </tr>`;
   const port = (name: string) => `<td class="itin-port-name"> <a><span>${name}</span></a> </td>`;
   const page = port('Singapore, Singapore') + port('At Sea') + port('Phuket, Thailand') + port('Bali (Benoa), Indonesia') + 'Displayed fares are per person, based on double occupancy and include promotional pricing.' +
-    row('OS - Owner’s Suite', '$16,849', 'Wait List') + row('A1 - Concierge Level Veranda', '$8,449', 'Available') + row('B1 - Veranda Stateroom', '$7,999', 'Wait List') + row('F - Inside Stateroom', '$5,149', 'Available') + row('G - Inside Stateroom', '$5,099', 'Available');
+    row('OS - Owner’s Suite', '$16,849', 'Wait List') + row('A1 - Concierge Level Veranda', '$8,449', 'Available') + row('B1 - Veranda Stateroom', '$7,999', 'Wait List') + row('F - Inside Stateroom', '$5,149', 'Available') + row('G - Inside Stateroom', '$5,099', 'Guaranteed') + row('B5 - French Veranda', '$6,899', 'Wait List');
   const hit = { id: 'NAU270105', voyageName: 'MALAY & INDONESIAN SHORES', duration: 12, shipName: 'Oceania Nautica', embarkDate: 'January 5, 2027', debarkDate: 'January 17, 2027', embarkPortName: 'Singapore', primaryRegion: 'asia' };
   const s = saved('oceania', parseCruise(hit, page));
   assert.deepEqual(fares(s), [['INTERIOR', 509900], ['BALCONY', 844900]]);
+  assert.deepEqual(s.soldOut, ['OCEANVIEW', 'SUITE']);
   assert.deepEqual([s.itinerary, s.sailDate, s.region, s.ports.length], ['Malay & Indonesian Shores', '2027-01-05', 'Asia', 3]);
   assert.throws(() => parseCruise(hit, '<html>maintenance</html>'));
 });
