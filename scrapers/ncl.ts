@@ -10,15 +10,19 @@ const CABINS: Record<string, Cabin> = {
   INSIDE: 'INTERIOR', OCEANVIEW: 'OCEANVIEW', BALCONY: 'BALCONY', MINISUITE: 'MINI_SUITE', SUITE: 'SUITE', HAVEN: 'SUITE',
   // STUDIO is left out: it is priced for one person, so it does not compare with the others.
 };
-const SHIPS = ['Aqua', 'Bliss', 'Breakaway', 'Dawn', 'Encore', 'Epic', 'Escape', 'Gem', 'Getaway', 'Jade', 'Jewel', 'Joy',
+const SHIPS = ['Aqua', 'Aura', 'Bella', 'Bliss', 'Breakaway', 'Dawn', 'Encore', 'Epic', 'Escape', 'Gem', 'Getaway', 'Jade', 'Jewel', 'Joy',
   'Luna', 'Pearl', 'Prima', 'Sky', 'Spirit', 'Star', 'Sun', 'Viva'];
 
-/** Itinerary codes start with the ship: GEM7TPA... is Norwegian Gem. */
+/** Itinerary codes hold the ship before the number of nights: GEM7TPA... is Norwegian Gem. */
 export function shipFromCode(code: string): string | null {
-  const name = /^[A-Z]+/.exec(code)?.[0];
+  if (/PRIDE_AMER\d/.test(code)) return 'Pride of America';
+  const name = /^([A-Z]+)\d/.exec(code)?.[1];
   const ship = SHIPS.find(s => s.toUpperCase() === name);
   return ship ? `Norwegian ${ship}` : null;
 }
+
+/** Cruise plus hotel nights and tours on land. The cruise alone is listed separately, and the prices do not compare. */
+export const isCruisetour = (code: string) => code.includes('CRUISETOUR');
 
 export function parseItinerary(code: string, data: any): RawSailing[] {
   const it = data?.itineraryDetails ?? {};
@@ -43,15 +47,15 @@ export default {
   line: 'ncl',
   minSailings: 700,
   async scrape(ctx) {
-    const codes = new Set<string>();
+    const codes = new Set<string>(), tours = new Set<string>();
     let total = Infinity;
     for (let offset = 0; offset < total; offset += PAGE) {
       const json = await fetchJson(`${API}/search?guests=2&limit=${PAGE}&offset=${offset}`, { headers: HEADERS });
       total = json?.total ?? 0;
-      for (const it of json?.itineraries ?? []) if (it.code) codes.add(it.code);
+      for (const it of json?.itineraries ?? []) if (it.code) (isCruisetour(it.code) ? tours : codes).add(it.code);
       await sleep(400);
     }
-    ctx.log(`${codes.size} of ${total} itineraries listed`);
+    ctx.log(`${codes.size + tours.size} of ${total} itineraries listed, ${tours.size} with land tours left out`);
 
     let read = 0;
     const done = await eachLimit([...codes], 3, 300, async code => {
@@ -59,6 +63,6 @@ export default {
       if (data) parseItinerary(code, data).forEach(ctx.add);
       if (++read % 100 === 0) ctx.log(`${read} itineraries read`);
     }, ctx.outOfTime);
-    ctx.coverage(done, total);
+    ctx.coverage(done + tours.size, total);
   },
 } satisfies Scraper;

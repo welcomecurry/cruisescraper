@@ -1,4 +1,5 @@
 /** Turns a raw sailing into a checked one, or says why it was rejected. */
+import { portFor, regionFor } from './places.ts';
 import { CABINS, type Fare, type RawSailing, type Sailing } from './types.ts';
 
 const DAY = 86_400_000;
@@ -33,6 +34,7 @@ export function normalise(line: string, raw: RawSailing, today: string): Sailing
   let returnDate = toDate(raw.returnDate);
   if (returnDate && returnDate <= sailDate) returnDate = null;
   if (nights === null && returnDate) nights = Math.round((Date.parse(returnDate) - Date.parse(sailDate)) / DAY);
+  if (nights !== null) returnDate ??= new Date(Date.parse(sailDate) + nights * DAY).toISOString().slice(0, 10);
 
   // Several grades map to one cabin type, and sites do not sort them: keep the cheapest.
   const best = new Map<string, Fare>();
@@ -50,9 +52,9 @@ export function normalise(line: string, raw: RawSailing, today: string): Sailing
     code,
     ship: text(raw.ship),
     itinerary: text(raw.itinerary),
-    departurePort: text(raw.departurePort),
+    departurePort: portFor(text(raw.departurePort)),
     departurePortCode: text(raw.departurePortCode),
-    region: text(raw.region),
+    region: regionFor(text(raw.region), text(raw.itinerary)),
     nights,
     sailDate,
     returnDate,

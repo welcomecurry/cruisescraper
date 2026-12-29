@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
+import { portFor, regionFor } from '../lib/places.ts';
 import { publish } from '../lib/publish.ts';
 import { readCatalogue, roomFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
@@ -15,7 +16,7 @@ import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
 import hal from '../scrapers/holland-america.ts';
 import { parseHit } from '../scrapers/msc.ts';
-import { parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
+import { isCruisetour, parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
 import { cabinType } from '../scrapers/virgin-voyages.ts';
 
 const TODAY = '2026-12-29';
@@ -74,6 +75,24 @@ test('bad dates and past sailings are rejected, nights are worked out', () => {
   assert.equal('nights' in s && s.nights, 7);
 });
 
+test('regions and ports have one name across lines', () => {
+  for (const p of ['Fort Lauderdale', 'Fort Lauderdale, Florida, US']) assert.equal(portFor(p), 'Fort Lauderdale, FL');
+  for (const p of ['Port Canaveral (Orlando), FL', 'Orlando (Port Canaveral), Florida']) assert.equal(portFor(p), 'Port Canaveral, FL');
+  for (const p of ['Honolulu, Oahu', 'Oahu (Honolulu)']) assert.equal(portFor(p), 'Honolulu, HI');
+  for (const p of ['Civitavecchia (Rome), Italy', 'Rome (Civitavecchia)']) assert.equal(portFor(p), 'Rome, Italy');
+  assert.equal(portFor('Québec City, Canada'), 'Québec City, Canada');
+  assert.equal(portFor('London (Southampton), United Kingdom'), 'Southampton, England');
+  assert.equal(portFor('Long Beach (Los Angeles), CA'), 'Long Beach, CA');
+  assert.equal(portFor('Portland, Maine, US'), 'Portland, ME');
+  assert.equal(portFor('TAR'), null);
+  assert.equal(regionFor('Western Caribbean', null), 'Caribbean');
+  assert.equal(regionFor('Mexican Riviera', null), 'Mexico');
+  assert.equal(regionFor('Europe', 'Greek Isles Cruise'), 'Mediterranean');
+  assert.equal(regionFor('Europe', 'Danube Escape'), 'Europe');
+  assert.equal(regionFor('Repositioning', '14 Night Transatlantic Cruise'), 'Transatlantic');
+  assert.equal(regionFor('Extraordinary Journeys', 'Mystery'), null);
+});
+
 test('Royal Caribbean reads every page', async t => {
   const all = Array.from({ length: 230 }, (_, i) => ({
     id: `c${i}`, masterSailing: { itinerary: { ship: { name: 'Icon of the Seas' }, totalNights: 7 } },
@@ -122,6 +141,8 @@ test('each source is read into the shared shape', () => {
   ] });
   assert.deepEqual([n!.ship, n!.fares.length], ['Norwegian Gem', 1]);
   assert.equal(shipFromCode('XYZ7'), null);
+  assert.equal(shipFromCode('PRIDE_AMER7HNL'), 'Pride of America');
+  assert.ok(isCruisetour('HNLCRUISETOUR27PRIDE_AMER7HNL') && !isCruisetour('PRIDE_AMER7HNL'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
   assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_anonymous_d: 5 }).fares.filter(f => f.price).length, 1);
   assert.ok(parseHit({ objectID: 'M', price: 300 }).fares.every(f => f.price === undefined), 'a bare from price is not an inside fare');
