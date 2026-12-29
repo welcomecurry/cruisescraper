@@ -3,7 +3,9 @@ name: Price check
 # US fares again, every 4 hours between the nightly reads. "Send fares to the app" runs after it, without price alerts.
 on:
   schedule:
-    - cron: '10 0,8,12,16,20 * * *'
+    # GitHub drops some scheduled starts, so each has three. plan.ts skips the spare ones.
+    - cron: '7,37 0,8,12,16,20 * * *'
+    - cron: '7 1,9,13,17,21 * * *'
   workflow_dispatch:
 
 permissions:

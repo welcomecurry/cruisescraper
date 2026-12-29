@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
-import { COUNTRIES, NIGHTS, plan } from '../plan.ts';
+import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, taxToAdd } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
@@ -313,4 +313,15 @@ test('Royal Caribbean: ports of call leave out sea days, the start and the end',
   assert.deepEqual(portsOfCall([day('EMBARK', 'San Diego', 'California'), day('CRUISING', 'Cruising', null), day('DOCKED', 'Ensenada', 'Mexico'),
     day('TENDERED', 'Catalina Island', 'California'), day('DEBARK', 'San Diego', 'California')]), ['Ensenada, Mexico', 'Catalina Island, California']);
   assert.deepEqual(portsOfCall(undefined), []);
+});
+
+test('a spare scheduled start does nothing, and a late or missing one does not cost the next', () => {
+  const at = (t: string) => new Date(`2027-01-02T${t}:00Z`);
+  assert.ok(due('nightly', {}, at('04:02')));
+  assert.ok(!due('nightly', { nightly: at('04:03').toISOString() }, at('04:22')));
+  assert.ok(due('nightly', { nightly: '2027-01-01T05:30:00Z' }, at('04:02')));
+  assert.ok(!due('between', { nightly: at('05:10').toISOString(), between: '2027-01-01T20:07:00Z' }, at('08:07')));
+  assert.ok(due('between', { nightly: at('05:10').toISOString() }, at('08:37')));
+  assert.ok(due('between', { between: at('09:20').toISOString() }, at('12:37')));
+  assert.ok(!due('between', { between: at('12:08').toISOString() }, at('13:07')));
 });

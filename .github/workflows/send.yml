@@ -29,9 +29,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with: { ref: data, path: data }
+      - id: new
+        name: See if that run saved anything
+        run: |
+          if [ -z "$STARTED" ] || [ "$(git -C data log -1 --format=%ct)" -ge "$(date -d "$STARTED" +%s)" ]; then echo fares=yes >> "$GITHUB_OUTPUT"; fi
+        env: { STARTED: '${{ github.event.workflow_run.run_started_at }}' }
       - uses: actions/setup-node@v5
         with: { node-version: '24' }
-      - run: node send.ts data
+      - if: steps.new.outputs.fares == 'yes'
+        run: node send.ts data
         env:
           ALL_MONTHS: ${{ inputs.all_months }}
           # People get at most one alert email a night, so only the nightly read starts them.
