@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import type { Market } from './lib/markets.ts';
 import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
-/** Every 4 hours. MSC's US site refuses the visit, so its Canadian one stands in. */
-const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc:CA'];
-/** Tried once a night only, because it has never worked. */
-const HOPEFUL = ['virgin-voyages'];
+/** Every 4 hours. */
+const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney'];
+/** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. Virgin has never worked. */
+const ONCE = ['msc:CA', 'virgin-voyages'];
 
 /**
  * Other countries. One country of Royal Caribbean takes 5 minutes, so all of them take over an hour. GitHub's free
@@ -24,7 +24,7 @@ export const COUNTRIES: Record<string, Market[]> = {
 };
 
 export function plan(name: string, status: Record<string, { status: string }> = {}, now = new Date()): string[] {
-  if (name === 'nightly') return [...LINES, ...HOPEFUL];
+  if (name === 'nightly') return [...LINES, ...ONCE];
   // A line that refused or failed gets a rest until the nightly read, instead of more requests.
   if (name === 'between') return LINES.filter(line => status[line]?.status !== 'failed');
   if (name === 'countries') {
@@ -36,11 +36,6 @@ export function plan(name: string, status: Record<string, { status: string }> = 
 
 if (import.meta.main) {
   const [name = '', dir = 'data'] = process.argv.slice(2);
-  const last = LINES.flatMap(target => {
-    const [line, market] = target.split(':') as [string, string?];
-    const file = join(dir, market ? `markets/${market}` : '', 'status.json');
-    const status = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8'))[line] : undefined;
-    return status ? [[target, status]] : [];
-  });
-  console.log(plan(name, Object.fromEntries(last)).join(' '));
+  const file = join(dir, 'status.json');
+  console.log(plan(name, existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}).join(' '));
 }

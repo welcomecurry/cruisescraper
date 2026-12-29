@@ -289,5 +289,5 @@ test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
   ] }, { cruiseId: 'ER20270303PMOPMO', departureDate: '2027-03-03', numberOfNights: 7, prices: [price('INS', 1559), price('INS', 900, { hasFlight: true }), price('YTC', 4489)] });
   assert.deepEqual([s.itinerary, s.ports, s.region], ['7-Night Mediterranean Cruise from Palermo', ['Barcelona, Spain'], 'Mediterranean']);
   assert.deepEqual(s.fares.map(f => [f.cabin, f.price]), [['INTERIOR', 1559], ['SUITE', 4489]]);
-  assert.equal(mscUrl('www.msccruises.ca', 'ER1', '2027-03-03'), 'https://www.msccruises.ca/Search%20Result?departureDateFrom=03%2F03%2F2027&departureDateTo=03%2F03%2F2027&passengers=2%7C0%7C0%7C0&cids=ER1');
+  assert.equal(mscUrl('www.msccruises.ca', 'ER1', '2027-03-03'), 'https://www.msccruises.ca/search-result?departureDateFrom=03%2F03%2F2027&departureDateTo=03%2F03%2F2027&passengers=2%7C0%7C0%7C0&cids=ER1');
 });
