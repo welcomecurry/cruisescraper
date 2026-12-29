@@ -227,3 +227,13 @@ test('a price without taxes is marked on the sailing', () => {
   const without = normalise('x', raw({ taxesIncluded: false }), TODAY), normal = normalise('x', raw(), TODAY);
   assert.ok('taxesIncluded' in without && without.taxesIncluded === false && !('taxesIncluded' in normal));
 });
+
+test('prices that all move at once are not saved', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fares-'));
+  const many = (price: number) => scraper(Array.from({ length: 120 }, (_, i) => raw({ code: `N${i}`, fares: [{ cabin: 'INTERIOR', price }] })));
+  publish(dir, await runScraper(many(500), at('2026-12-29')));
+  const wrong = publish(dir, await runScraper(many(250), at('2026-12-30')));
+  assert.deepEqual([wrong.status, wrong.lastGoodAt?.slice(0, 10)], ['failed', '2026-12-29']);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings[0].fares[0].amount, 50000);
+  assert.equal(publish(dir, await runScraper(many(450), at('2026-12-31'))).status, 'ok');
+});
