@@ -251,6 +251,7 @@ test('Disney: the price for two is halved, and rooms that are gone or special ar
     travelParties: { 0: [room('DW-INSIDE', 1615.76), room('DW-SUITE', 5000, { available: false, price: {} }), room('DW-OUTSIDE', 1, { accessible: true })] },
   });
   assert.deepEqual([s.departurePort, s.fares], ['San Diego', [{ cabin: 'INTERIOR', price: 807.88, currency: 'USD' }]]);
+  assert.equal(s.bookingUrl, 'https://disneycruise.disney.go.com/cruises-destinations/list/DW2230/3-Night-Baja-Cruise-from-San-Diego/2027-01-22-Disney-Wonder/');
 });
 
 test('Royal Caribbean: a price is compared with the same date, not the first one in the answer', () => {

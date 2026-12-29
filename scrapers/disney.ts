@@ -14,12 +14,19 @@ const SITES: Partial<Record<Market, string>> = { US: '', GB: '/en-gb', DE: '/de-
 /** "DW-VERANDAH": ship, then room type. */
 const CABINS: Record<string, Cabin> = { INSIDE: 'INTERIOR', OUTSIDE: 'OCEANVIEW', VERANDAH: 'BALCONY', SUITE: 'SUITE' };
 
+/** The page of one cruise, as the site's own "Continue" button spells it. */
+export function cruisePage(site: string, id: string, name: string, day: string, ship: string): string {
+  const slug = (text: string) => encodeURIComponent(text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''));
+  return `${HOST}${site}/cruises-destinations/list/${id}/${slug(name)}/${day}-${slug(ship)}/`;
+}
+
 export function parseSailing(product: any, itinerary: any, s: any, site = ''): RawSailing {
   const rooms: any[] = Object.values(s.travelParties ?? {}).flat();
   return {
     code: s.sailingId, sailDate: s.sailDateFrom, returnDate: s.sailDateTo, nights: s.numberOfNights, ship: s.ship?.name,
     itinerary: product.productName, departurePort: / from (.+)$/.exec(product.productName ?? '')?.[1], departurePortCode: itinerary.portFrom,
-    region: s.destination, ports: itinerary.portsOfCall ?? [], bookingUrl: `${HOST}${site}/cruises-destinations/list/`,
+    region: s.destination, ports: itinerary.portsOfCall ?? [], 
+    bookingUrl: cruisePage(site, s.sailingId, product.productName ?? 'Cruise', String(s.sailDateFrom).slice(0, 10), s.ship?.name ?? 'Disney'),
     fares: s.blockedFromBooking ? [] : rooms.flatMap(r => {
       const cabin = CABINS[String(r.stateroomType).split('-').at(-1)!], sum = r.price?.summary;
       return cabin && r.available && !r.accessible && sum?.total && sum.taxIncluded ? [{ cabin, price: sum.total / 2, currency: sum.currency }] : [];
