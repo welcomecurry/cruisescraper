@@ -1,5 +1,4 @@
-import { scrapeRoyalSite, type RoyalSite } from '../lib/royal-group.ts';
-import { OTHER_MARKETS } from '../lib/markets.ts';
+import { ROYAL_CURRENCIES, ROYAL_MARKETS, scrapeRoyalSite, type RoyalSite } from '../lib/royal-group.ts';
 import type { Scraper } from '../lib/types.ts';
 
 export const site: RoyalSite = {
@@ -12,7 +11,7 @@ export const site: RoyalSite = {
 };
 
 export default {
-  line: 'royal-caribbean', markets: OTHER_MARKETS, taxesIncluded: true,
+  line: 'royal-caribbean', markets: ['US', ...ROYAL_MARKETS], currencies: ROYAL_CURRENCIES, taxesIncluded: true,
   priceBasis: 'lowest price of the sailing date', // before 2026-12-29 it was often another date's
   minSailings: market => market === 'US' ? 500 : 100, // Ireland is only offered some of the cruises
   scrape: ctx => scrapeRoyalSite(site, ctx),

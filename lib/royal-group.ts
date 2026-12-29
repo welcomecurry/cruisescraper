@@ -14,6 +14,10 @@ import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from './http.ts'
 import { MARKETS, type Market } from './markets.ts';
 import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
 
+/** Countries other than the US that both sites price (2026-12-29). Brazil and Japan are sold in US dollars. */
+export const ROYAL_MARKETS: Market[] = ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'NL', 'AU', 'AT', 'ES', 'BR', 'JP', 'BE', 'NO'];
+export const ROYAL_CURRENCIES = { BR: 'USD', JP: 'USD' };
+
 export interface RoyalSite {
   host: string;
   brand: string;
@@ -67,8 +71,8 @@ function lowest(site: RoyalSite, rooms: [unknown, unknown][]): Map<Cabin, number
 const dayOf = (v: unknown) => String(v ?? '').slice(0, 10);
 
 /** Every date of the cruise that the itinerary service knows, or null when the country is not offered it. */
-function askItinerary(site: RoyalSite, market: Market, sailing: RawSailing): Promise<any> {
-  const { iso3, currency } = MARKETS[market];
+function askItinerary(site: RoyalSite, { market, currency }: Pick<Context, 'market' | 'currency'>, sailing: RawSailing): Promise<any> {
+  const { iso3 } = MARKETS[market];
   const params = new URLSearchParams({
     packageCode: sailing.code, sailDate: dayOf(sailing.sailDate), adults: '2', children: '0',
     countryCode: iso3, currencyCode: currency, languageCode: 'en', officeCode: 'MIA',
@@ -145,7 +149,7 @@ async function checkSample(site: RoyalSite, sailings: RawSailing[], ctx: Context
   const step = Math.max(1, Math.floor(priced.length / SAMPLE));
   for (let i = 0; i < priced.length && compared < SAMPLE; i += step) {
     const sailing = priced[i]!;
-    const answer = await askItinerary(site, 'US', sailing).catch(err => { ctx.log(`sample: ${(err as Error).message}`); return null; });
+    const answer = await askItinerary(site, ctx, sailing).catch(err => { ctx.log(`sample: ${(err as Error).message}`); return null; });
     const agreed = agrees(site, sailing, answer);
     if (agreed !== null) {
       if (answer.sailings.some((d: any) => d.includesTaxesAndFees === false)) throw new UnexpectedResponseError('US prices no longer include taxes and fees');
@@ -169,7 +173,7 @@ export async function readItineraries(site: RoyalSite, sailings: RawSailing[], c
   await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 4, 200, async sailing => {
     if (!waiting.has(key(sailing.code, sailing.sailDate))) return;
     requests++;
-    const answer = await askItinerary(site, ctx.market, sailing);
+    const answer = await askItinerary(site, ctx, sailing);
     for (const d of answer?.sailings ?? []) {
       const known = waiting.get(key(d.packageCode, d.sailDate));
       if (!known) continue;
