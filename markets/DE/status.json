@@ -17,15 +17,15 @@
     "line": "disney",
     "market": "DE",
     "status": "ok",
-    "startedAt": "2026-12-29T05:44:40.451Z",
-    "finishedAt": "2026-12-29T05:46:51.019Z",
-    "sailings": 820,
-    "fares": 2772,
+    "startedAt": "2026-12-29T13:02:16.989Z",
+    "finishedAt": "2026-12-29T13:04:22.402Z",
+    "sailings": 821,
+    "fares": 2780,
     "rejected": 0,
-    "expected": 820,
-    "read": 820,
+    "expected": 821,
+    "read": 821,
     "message": null,
-    "lastGoodAt": "2026-12-29T05:46:51.019Z"
+    "lastGoodAt": "2026-12-29T13:04:22.402Z"
   },
   "ncl": {
     "line": "ncl",

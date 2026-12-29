@@ -87,15 +87,15 @@
     "line": "disney",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T12:47:16.322Z",
-    "finishedAt": "2026-12-29T12:49:24.948Z",
+    "startedAt": "2026-12-29T12:58:24.451Z",
+    "finishedAt": "2026-12-29T13:00:14.990Z",
     "sailings": 822,
     "fares": 2820,
     "rejected": 0,
     "expected": 822,
     "read": 822,
     "message": null,
-    "lastGoodAt": "2026-12-29T12:49:24.948Z"
+    "lastGoodAt": "2026-12-29T13:00:14.990Z"
   },
   "atlas": {
     "line": "atlas",
