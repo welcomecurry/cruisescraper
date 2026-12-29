@@ -143,6 +143,7 @@ test('each source is read into the shared shape', () => {
   assert.equal(shipFromCode('XYZ7'), null);
   assert.equal(shipFromCode('PRIDE_AMER7HNL'), 'Pride of America');
   assert.ok(isCruisetour('HNLCRUISETOUR27PRIDE_AMER7HNL') && !isCruisetour('PRIDE_AMER7HNL'));
+  assert.ok(isCruisetour('SBDENALIEXBLIS2') && isCruisetour('ROMECRUISETOR34') && isCruisetour('X7', 'Denali Cruisetour'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
   assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_anonymous_d: 5 }).fares.filter(f => f.price).length, 1);
   assert.ok(parseHit({ objectID: 'M', price: 300 }).fares.every(f => f.price === undefined), 'a bare from price is not an inside fare');
