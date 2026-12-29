@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from './http.ts';
 import { MARKETS, type Market } from './markets.ts';
-import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
+import type { Cabin, Context, RawFare, RawSailing, Stop } from './types.ts';
 
 /** Countries other than the US that both sites price (2026-12-29). Brazil and Japan are sold in US dollars. */
 export const ROYAL_MARKETS: Market[] = ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'NL', 'AU', 'AT', 'ES', 'BR', 'JP', 'BE', 'NO'];
@@ -46,7 +46,7 @@ const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination) {
         sailings {
           id
           sailDate
-          itinerary { code name departurePort { code name } destination { code name } days { ports { activity port { name region } } } }
+          itinerary { code name departurePort { code name } destination { code name } days { number type ports { activity arrivalTime departureTime port { name region } } } }
           stateroomClassPricing { price { value currency { code } } stateroomClass { id } }
         }
       }
@@ -117,6 +117,24 @@ export function portsOfCall(days: any): string[] {
   return [...new Set(calls.map(p => [p.port.name, p.port.region].filter(Boolean).join(', ')))];
 }
 
+/**
+ * The port of each day. The sailing date is the day people board the ship: with a tour on land before it, the line's day 1 is
+ * earlier (checked on 2026-12-29: two such trips with 2 and 3 days on land have the same sailing date).
+ */
+export function scheduleOf(days: any[] | undefined): Stop[] {
+  const list = days ?? [];
+  const boards = list.find(d => d.ports?.some((p: any) => p.activity === 'EMBARK'))?.number ?? 1;
+  return list.flatMap((d: any): Stop[] => {
+    const day = d.number - boards + 1;
+    const stops = (d.ports ?? []).filter((p: any) => p.port?.name && !/^(cruising$|international date ?line)/i.test(p.port.name));
+    if (!stops.length) return [{ day, port: null }];
+    return stops.map((p: any) => ({
+      day, port: [p.port.name.replace(/ (\(Cruising\)|- Scenic)$/, ''), p.port.region].filter(Boolean).join(', '),
+      arrive: p.arrivalTime?.slice(0, 5), depart: p.departureTime?.slice(0, 5), ...(p.activity === 'CRUISING' && { passing: true as const }),
+    }));
+  });
+}
+
 export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
   const session = randomUUID();
   const cruises = new Map<string, any>();
@@ -149,8 +167,11 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
     return (cruise.sailings ?? []).flatMap((s: any): RawSailing[] => {
       const it = s.itinerary ?? {};
       if (!it.code || !s.sailDate) return [];
+      const schedule = scheduleOf(it.days), sailDate = Date.parse(dayOf(s.sailDate));
+      // Days on land before boarding count as nights, but the ship is back that much sooner after its sailing date.
+      const returnDate = schedule[0] && schedule[0].day < 1 ? new Date(sailDate + (schedule.at(-1)!.day - 1) * 86_400_000).toISOString() : undefined;
       return [{
-        code: it.code, sailDate: s.sailDate, nights: master.totalNights, ship: master.ship?.name,
+        code: it.code, sailDate: s.sailDate, returnDate, schedule, nights: master.totalNights, ship: master.ship?.name,
         itinerary: it.name, departurePort: it.departurePort?.name, departurePortCode: it.departurePort?.code,
         ports: portsOfCall(it.days), region: it.destination?.name ?? it.destination?.code, bookingUrl: bookingUrl(site.host, it.code, s.sailDate, ctx.market), fares: searchFares(site, s.stateroomClassPricing ?? []),
         ...(ctx.market === 'US' && { soldOut: searchSoldOut(site, s.stateroomClassPricing ?? []) }),

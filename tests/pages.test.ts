@@ -54,6 +54,9 @@ test('Princess: a price per room type in stock, with the dates of its first and 
   const s = saved('princess', princess.parsePage(page, 'H811A'));
   assert.deepEqual(fares(s), [['INTERIOR', 189900], ['MINI_SUITE', 399900]]);
   assert.deepEqual([s.sailDate, s.returnDate, s.nights, s.itinerary, s.ship], ['2028-03-29', '2028-04-14', 16, 'Hawaii', 'Crown Princess']);
+  assert.equal(s.schedule, undefined, 'days are missing on this short page');
+  assert.deepEqual(princess.scheduleOf([stop('Los Angeles, California', 'Wed, Mar 29, 2028 (04:00 PM)').item, stop('At Sea', 'Thu, Mar 30, 2028').item, stop('Hilo, Hawaii', 'Fri, Mar 31, 2028 (07:00 AM - 12:30 PM)').item])
+    .map(d => [d.day, d.port, d.arrive, d.depart]), [[1, 'Los Angeles, California', undefined, '16:00'], [2, null, undefined, undefined], [3, 'Hilo, Hawaii', '07:00', '12:30']]);
   assert.throws(() => princess.parsePage('<html>maintenance</html>', 'H811A'));
 });
 

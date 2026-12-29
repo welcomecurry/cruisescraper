@@ -1,6 +1,6 @@
 /** Turns a raw sailing into a checked one, or says why it was rejected. */
 import { portFor, regionFor, regionOfPorts } from './places.ts';
-import { CABINS, type Cabin, type Fare, type RawSailing, type Sailing } from './types.ts';
+import { CABINS, type Cabin, type Fare, type RawSailing, type Sailing, type Stop } from './types.ts';
 
 const DAY = 86_400_000;
 
@@ -21,6 +21,26 @@ export function toMinor(value: unknown): number | null {
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ') : null);
+
+/**
+ * The days of the trip, or nothing when they do not add up: every day must be there, from the sailing date (or a land tour before it)
+ * to the return. So trips across the date line, where the lines count a day more or less than the calendar, have none.
+ */
+export function checkSchedule(stops: Stop[] | undefined, sailDate: string, returnDate: string | null): { schedule?: Stop[] } {
+  const last = returnDate && (Date.parse(returnDate) - Date.parse(sailDate)) / DAY + 1;
+  if (!stops?.length || stops[0]!.day > 1 || stops.at(-1)!.day !== last) return {};
+  const time = (v: string | undefined) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? '') ? v : undefined);
+  const schedule: Stop[] = [];
+  for (const s of stops) {
+    const before = schedule.at(-1);
+    if (!Number.isInteger(s.day) || (before && s.day !== before.day && s.day !== before.day + 1)) return {};
+    const port = text(s.port), arrive = time(s.arrive), depart = time(s.depart);
+    if (before?.day === s.day && (port === null || port === before.port)) continue; // said twice
+    if (before?.day === s.day && before.port === null) schedule.pop(); // the day has a port after all
+    schedule.push({ day: s.day, port, ...(port && arrive && { arrive }), ...(port && depart && { depart }), ...(port && s.passing && { passing: true as const }) });
+  }
+  return schedule.some(s => s.port) ? { schedule } : {};
+}
 
 const soldOut = (cabins: readonly Cabin[] | undefined, fares: { has(cabin: string): boolean }): { soldOut?: Cabin[] } => {
   const gone = CABINS.filter(c => cabins?.includes(c) && !fares.has(c));
@@ -82,6 +102,7 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
     sailDate,
     returnDate,
     ports,
+    ...checkSchedule(raw.schedule, sailDate, returnDate),
     ...(raw.taxesIncluded === false && { taxesIncluded: false as const }),
     bookingUrl: /^https:\/\//.test(raw.bookingUrl ?? '') ? raw.bookingUrl! : null,
     ...soldOut(raw.soldOut === 'all' ? [] : raw.soldOut, best),

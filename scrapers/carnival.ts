@@ -1,7 +1,7 @@
 /** Carnival: one search returns itineraries with every sailing and cabin price. */
 import { fetchJson, sleep } from '../lib/http.ts';
 import { MARKETS, type Market } from '../lib/markets.ts';
-import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 const PAGE = 100;
 /** The two countries whose Carnival site shows prices. The UK address leads to a page without any, and Canadians get the US prices. */
@@ -13,12 +13,28 @@ const CABINS: [string, Cabin][] = [['interior', 'INTERIOR'], ['oceanview', 'OCEA
 
 const itineraryKey = (it: any) => String(it.id ?? it.code);
 
+/**
+ * The days of the itinerary. The search states them for one of its dates only. An itinerary here is one route, harbor and
+ * weekday: asked for other dates on 2026-12-29, 133 of 133 itineraries had the same ports, days and times.
+ */
+export function scheduleOf(it: any): Stop[] {
+  const stops: any[] = (it.leadSailing?.schedule ?? []).filter((s: any) => s.port !== 'Ship Meetups');
+  const first = Date.parse(stops[0]?.date);
+  return stops.map(s => {
+    const day = Math.round((Date.parse(s.date) - first) / 86_400_000) + 1;
+    if (/^(fun day at sea|cross)/i.test(s.port)) return { day, port: null };
+    const passing = /^cruise |scenic cruising|transit$/i.test(s.port);
+    return { day, port: s.port.replace(/^cruise /i, ''), arrive: s.arrive?.slice(11, 16), depart: s.depart?.slice(11, 16), ...(passing && { passing: true as const }) };
+  });
+}
+
 export function parseItinerary(it: any, host = 'www.carnival.com'): RawSailing[] {
+  const schedule = scheduleOf(it);
   return (it.sailings ?? []).map((s: any) => ({
     code: `${it.code}_${s.sailingId}`, sailDate: s.departureDate, returnDate: s.arrivalDate, nights: it.dur,
     ship: s.shipName ?? it.shipName, itinerary: it.itineraryTitle,
     departurePort: it.departurePortName, departurePortCode: it.departurePortCode, region: it.regionName ?? it.regionCode,
-    ports: it.portsToDisplay ?? [], bookingUrl: s.sailingURL ? `https://${host}${s.sailingURL}` : null,
+    ports: it.portsToDisplay ?? [], schedule, bookingUrl: s.sailingURL ? `https://${host}${s.sailingURL}` : null,
     fares: CABINS.flatMap(([key, cabin]) => {
       const room = s.rooms?.[key];
       return room && !room.soldOut ? [{ cabin, price: room.price, currency: room.priceCurrency }] : [];
