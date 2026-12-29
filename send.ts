@@ -6,6 +6,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const LOADER = 'https://xyggecwbxjqowpgktqad.supabase.co/functions/v1/load-fares';
 const AUDIENCE = 'oceanscanner-fares';
+/** Compares the new fares with people's price alerts. See docs/ALERTS.md in oceanscanner. */
+const ALERTS = 'https://oceanscanner-taupe.vercel.app/api/alerts';
+const ALERTS_AUDIENCE = 'oceanscanner-alerts';
 /** History files are monthly. Two cover a run around midnight on the 1st; the app already has the older ones. */
 const MONTHS = 2;
 
@@ -35,10 +38,27 @@ async function send(body: string, tries = 3): Promise<Response> {
   return send(body, tries - 1);
 }
 
-async function identity(): Promise<string> {
+/** Starts the alerts once every line is in. A problem shows as a warning on the run and never fails it: calling again is safe. */
+async function checkAlerts(): Promise<void> {
+  try {
+    const reply = await fetch(ALERTS, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await identity(ALERTS_AUDIENCE)}` },
+      signal: AbortSignal.timeout(90_000),
+    });
+    const text = (await reply.text()).slice(0, 300);
+    console.log(`alerts: ${reply.status} ${text}`);
+    if (!reply.ok) console.log(`::warning::Price alerts were not checked (${reply.status})`);
+    else if ((JSON.parse(text) as { held: string[] }).held.length) console.log(`::warning::Many fares fell at once, so alerts wait a night: ${text}`);
+  } catch (e) {
+    console.log(`::warning::Price alerts were not checked: ${(e as Error).message}`);
+  }
+}
+
+async function identity(audience = AUDIENCE): Promise<string> {
   const { ACTIONS_ID_TOKEN_REQUEST_URL: url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: key } = process.env;
   if (!url || !key) throw new Error('Run this in GitHub Actions with the id-token permission');
-  const reply = await fetch(`${url}&audience=${AUDIENCE}`, { headers: { authorization: `Bearer ${key}` } });
+  const reply = await fetch(`${url}&audience=${audience}`, { headers: { authorization: `Bearer ${key}` } });
   if (!reply.ok) throw new Error(`GitHub gave no identity token: ${reply.status}`);
   return ((await reply.json()) as { value: string }).value;
 }
@@ -59,5 +79,6 @@ if (import.meta.main) {
       failed = true;
     }
   }
+  await checkAlerts();
   if (failed) process.exit(1);
 }
