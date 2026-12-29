@@ -2,6 +2,7 @@
 // There is no key to keep: GitHub signs a token that says which repository and branch this is, and the app checks it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const LOADER = 'https://xyggecwbxjqowpgktqad.supabase.co/functions/v1/load-fares';
 const AUDIENCE = 'oceanscanner-fares';
@@ -16,6 +17,22 @@ export function lineToSend(dir: string, line: string, months = MONTHS) {
     file: JSON.parse(readFileSync(join(dir, 'latest', `${line}.json`), 'utf8')),
     history: Object.fromEntries(files.map((f) => [f.slice(0, 7), readFileSync(join(folder, f), 'utf8')])),
   };
+}
+
+/** Sends one line. A short outage gets two more tries, because a failed run emails the owner. */
+async function send(body: string, tries = 3): Promise<Response> {
+  try {
+    const reply = await fetch(LOADER, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await identity()}`, 'content-type': 'application/json' },
+      body,
+    });
+    if (reply.status < 500 || tries === 1) return reply;
+  } catch (e) {
+    if (tries === 1) throw e;
+  }
+  await sleep(20_000);
+  return send(body, tries - 1);
 }
 
 async function identity(): Promise<string> {
@@ -33,11 +50,7 @@ if (import.meta.main) {
   for (const line of readdirSync(join(dir, 'latest')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5))) {
     // one broken line must not stop the others
     try {
-      const reply = await fetch(LOADER, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${await identity()}`, 'content-type': 'application/json' },
-        body: JSON.stringify(lineToSend(dir, line, months)),
-      });
+      const reply = await send(JSON.stringify(lineToSend(dir, line, months)));
       const text = await reply.text();
       console.log(`${line}: ${reply.status} ${text}`);
       failed ||= !reply.ok;
