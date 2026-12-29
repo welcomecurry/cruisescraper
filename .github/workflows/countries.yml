@@ -1,7 +1,7 @@
 name: Other countries
 
 # Prices outside the US, saved apart from them. plan.ts says which. "Send fares to the app" runs after it, by its name.
-# Six reads a day, between the price checks. Each takes the countries that have waited longest, so all are read daily.
+# Six reads a day, beside the price checks. Each takes the countries that have waited longest, so all are read twice a day.
 on:
   schedule:
     # GitHub drops some scheduled starts, so each has two. plan.ts skips the spare ones.
@@ -21,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: scrape
+  group: countries
   cancel-in-progress: false
 
 jobs:
@@ -29,4 +29,5 @@ jobs:
     uses: ./.github/workflows/read.yml
     with:
       targets: ${{ inputs.targets || 'countries' }}
+      minutes: 100
       only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}
