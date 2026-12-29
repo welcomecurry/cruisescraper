@@ -1,5 +1,5 @@
 /** Viking Oceans US. Only the expanded stateroom table ties an available cabin to a cruise fare. */
-import type { Page } from 'playwright';
+import type { Page, Response } from 'playwright';
 import { RefusedError, sleep } from '../lib/http.ts';
 import type { Cabin, Context, RawSailing, Scraper } from '../lib/types.ts';
 
@@ -68,9 +68,18 @@ export function parseSailing(details: Details): RawSailing {
   };
 }
 
+// Give Viking enough to trace the refusal without logging cookies or query strings.
+function refusal(response: Response) {
+  const { origin, pathname } = new URL(response.url());
+  const headers = response.headers();
+  const id = headers['x-amz-cf-id'];
+  const trace = id && /^[a-zA-Z0-9_+=/-]{1,128}$/.test(id) ? ' CloudFront request ID ' + id : '';
+  return new RefusedError('Viking refused ' + origin + pathname + ' (' + response.status() + ') at ' + new Date().toISOString() + trace);
+}
+
 async function visit(page: Page, url: string) {
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-  if (response && [401, 403].includes(response.status())) throw new RefusedError('Viking refused ' + url + ' (' + response.status() + ')');
+  if (response && [401, 403].includes(response.status())) throw refusal(response);
   if (!response?.ok() || new URL(page.url()).origin !== SITE) throw new Error('Could not read Viking US page: ' + url);
 }
 
@@ -132,7 +141,7 @@ async function collectViking(page: Page, ctx: Context, staged: RawSailing[]) {
   let refused: RefusedError | undefined;
   page.on('response', response => {
     if (new URL(response.url()).origin === SITE && ['xhr', 'fetch'].includes(response.request().resourceType())
-      && [401, 403].includes(response.status())) refused = new RefusedError('Viking refused a page request (' + response.status() + ')');
+      && [401, 403].includes(response.status())) refused = refusal(response);
   });
   await visit(page, SITE + '/oceans/sitemap.html');
   const urls = pricingUrls(await page.locator('a[href*="/oceans/cruise-destinations/"]').evaluateAll(
@@ -166,7 +175,7 @@ export default {
     const { chromium } = await import('playwright');
     const browser = await chromium.launch();
     try {
-      await readViking(await browser.newPage({ locale: 'en-US' }), ctx);
+      await readViking(await browser.newPage({ locale: 'en-US', userAgent: 'fare-checker/2.0' }), ctx);
     } finally {
       await browser.close();
     }

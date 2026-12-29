@@ -66,7 +66,7 @@ test('Viking reads expanded cards through the shared runner and stops on refusal
     await page.route('**/*', route => {
       const url = route.request().url();
       requests.push(url);
-      if (refuse || url === blocked) return route.fulfill({ status: 403, body: 'Denied' });
+      if (refuse || url === blocked) return route.fulfill({ status: 403, headers: { 'x-amz-cf-id': 'test-id_42==' }, body: 'Denied' });
       if (url === SITE + '/oceans/sitemap.html') return route.fulfill({ contentType: 'text/html',
         body: '<a href="' + path + 'index.html">Cruise</a>' + second });
       if (url !== trip.url) return route.abort();
@@ -97,7 +97,7 @@ test('Viking reads expanded cards through the shared runner and stops on refusal
     refuse = true;
     const denied = await run();
     assert.equal(denied.report.status, 'failed');
-    assert.match(denied.report.message!, /403/);
+    assert.match(denied.report.message!, /403.*CloudFront request ID test-id_42==/);
     assert.deepEqual(requests, [SITE + '/oceans/sitemap.html']);
   } finally {
     await browser.close();
