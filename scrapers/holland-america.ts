@@ -25,6 +25,7 @@ export default {
       });
       const docs: any[] = json?.response?.docs ?? [];
       total = json?.response?.numFound ?? 0;
+      if (!read) ctx.log(`raw: ${JSON.stringify(docs[0]).slice(0, 7000)}`);
       docs.map(parseDoc).forEach(ctx.add);
       read += docs.length;
       if (!docs.length) break;

@@ -15,7 +15,7 @@ import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
 import hal from '../scrapers/holland-america.ts';
 import { parseHit } from '../scrapers/msc.ts';
-import { parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
+import { isCruisetour, parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
 import { cabinType } from '../scrapers/virgin-voyages.ts';
 
 const TODAY = '2026-12-29';
@@ -122,6 +122,8 @@ test('each source is read into the shared shape', () => {
   ] });
   assert.deepEqual([n!.ship, n!.fares.length], ['Norwegian Gem', 1]);
   assert.equal(shipFromCode('XYZ7'), null);
+  assert.equal(shipFromCode('PRIDE_AMER7HNL'), 'Pride of America');
+  assert.ok(isCruisetour('HNLCRUISETOUR27PRIDE_AMER7HNL') && !isCruisetour('PRIDE_AMER7HNL'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
   assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_anonymous_d: 5 }).fares.filter(f => f.price).length, 1);
   assert.ok(parseHit({ objectID: 'M', price: 300 }).fares.every(f => f.price === undefined), 'a bare from price is not an inside fare');

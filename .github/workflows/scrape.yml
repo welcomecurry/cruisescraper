@@ -9,7 +9,7 @@ on:
         description: One line to run. All leaves out msc, whose site refuses this scraper.
         type: choice
         default: all
-        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages, princess-look, cunard-look]
+        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages, princess-look]
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: '24' }
-      - if: contains(fromJSON('["msc", "virgin-voyages", "princess-look", "cunard-look"]'), matrix.line)
+      - if: contains(fromJSON('["msc", "virgin-voyages", "princess-look"]'), matrix.line)
         run: npm ci && npx playwright install chromium --with-deps --only-shell
       # Stops itself after 40 minutes and keeps what it read, well before the job is killed.
       - run: node run.ts ${{ matrix.line }}

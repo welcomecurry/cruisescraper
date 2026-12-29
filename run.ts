@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { runScraper } from './lib/run.ts';
 import type { Scraper } from './lib/types.ts';
 
-export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'msc', 'virgin-voyages', 'princess-look', 'cunard-look'];
+export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'msc', 'virgin-voyages', 'princess-look'];
 
 const line = process.argv[2] ?? '';
 if (!LINES.includes(line)) {
