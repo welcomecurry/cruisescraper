@@ -31,15 +31,15 @@
     "line": "holland-america",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T02:09:58.563Z",
-    "finishedAt": "2026-12-29T02:10:42.495Z",
-    "sailings": 1588,
-    "fares": 5577,
+    "startedAt": "2026-12-29T02:33:53.232Z",
+    "finishedAt": "2026-12-29T02:34:14.457Z",
+    "sailings": 1176,
+    "fares": 4996,
     "rejected": 0,
     "expected": 2327,
     "read": 2327,
     "message": null,
-    "lastGoodAt": "2026-12-29T02:10:42.495Z"
+    "lastGoodAt": "2026-12-29T02:34:14.457Z"
   },
   "ncl": {
     "line": "ncl",
