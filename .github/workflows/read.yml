@@ -27,7 +27,7 @@ jobs:
             git worktree add --detach data && git -C data checkout --orphan data-new && git -C data rm -rfq .
           fi
       - id: plan
-        run: echo "targets=$(node plan.ts "$ASKED" data/status.json)" | tee -a "$GITHUB_OUTPUT"
+        run: echo "targets=$(node plan.ts "$ASKED" data)" | tee -a "$GITHUB_OUTPUT"
         env: { ASKED: '${{ inputs.targets }}' }
       # Only the page-based lines need a browser. They fail by themselves without one, and the others go on.
       - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'virgin-voyages') || contains(steps.plan.outputs.targets, 'disney')
@@ -35,19 +35,19 @@ jobs:
         timeout-minutes: 3
         continue-on-error: true
       # Every scraper stops itself after 40 minutes and keeps what it read, well before the job is killed.
-      # A miss between two nights is only a warning: the next read is hours away, and every failed run emails the owner.
+      # Only the nightly US read can fail the run: every failed run emails the owner, and status.json has the rest.
       - if: steps.plan.outputs.targets != ''
         run: node run.ts $TARGETS
         env:
           BUDGET_MINUTES: '40'
           TARGETS: ${{ steps.plan.outputs.targets }}
-          WARN_ONLY: ${{ inputs.targets == 'between' }}
+          WARN_ONLY: ${{ inputs.targets != 'nightly' }}
       - if: ${{ !cancelled() && steps.plan.outputs.targets != '' }}
         name: Merge with the saved data
         run: |
           set -o pipefail
           node publish.ts out data | tee -a "$GITHUB_STEP_SUMMARY"
-        env: { WARN_ONLY: "${{ inputs.targets == 'between' }}" }
+        env: { WARN_ONLY: "${{ inputs.targets != 'nightly' }}" }
       # Test runs from other branches show the summary but save nothing.
       - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.plan.outputs.targets != '' }}
         name: Save

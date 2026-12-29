@@ -83,6 +83,7 @@ export interface RunReport {
 
 export interface Context {
   market: Market;
+  currency: string;
   log: (message: string) => void;
   add: (sailing: RawSailing) => void;
   /** Say how much the site claims to have, so a short read is noticed. */
@@ -96,6 +97,8 @@ export interface Scraper {
   minSailings: number | ((market: Market) => number);
   /** Countries whose prices this scraper can read. Only the US when left out. */
   markets?: readonly Market[];
+  /** Where the site sells in another currency than the country's own. */
+  currencies?: Partial<Record<Market, string>>;
   taxesIncluded?: boolean | ((market: Market) => boolean | null);
   priceBasis?: string;
   scrape: (ctx: Context) => Promise<void>;

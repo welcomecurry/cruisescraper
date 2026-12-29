@@ -5,10 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
-import { OTHER_MARKETS } from '../lib/markets.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
-import { plan } from '../plan.ts';
+import { COUNTRIES, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
@@ -17,7 +16,7 @@ import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.t
 import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
 import hal from '../scrapers/holland-america.ts';
-import { parseHit } from '../scrapers/msc.ts';
+import { bookingUrl as mscUrl, parseCruise } from '../scrapers/msc.ts';
 import { parseSailing as disney } from '../scrapers/disney.ts';
 import { isCruisetour, parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
 import { cabinType } from '../scrapers/virgin-voyages.ts';
@@ -108,7 +107,7 @@ test('Royal Caribbean reads every page', async t => {
     return Response.json({ data: { cruiseSearch: { results: { total: 230, cruises: all.slice(skip, skip + count) } } } });
   });
   let covered: number[] = [];
-  const ctx = { market: 'US', log() {}, add() {}, outOfTime: () => false, coverage: (...a: number[]) => { covered = a; } } as Context;
+  const ctx = { market: 'US', currency: 'USD', log() {}, add() {}, outOfTime: () => false, coverage: (...a: number[]) => { covered = a; } } as Context;
   const sailings = await readCatalogue({ ...celebrity }, ctx);
   assert.deepEqual(calls, [0, 100, 200]);
   assert.deepEqual([sailings.length, sailings[0]!.ship, covered], [230, 'Icon of the Seas', [230, 230]]);
@@ -150,7 +149,6 @@ test('each source is read into the shared shape', () => {
   assert.ok(isCruisetour('SBDENALIEXBLIS2') && isCruisetour('ROMECRUISETOR34') && isCruisetour('X7', 'Denali Cruisetour'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
   assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_RESTRICTED_d: 5, price_USD_IN_anonymous_d: 9 }).fares.filter(f => f.price).length, 1);
-  assert.ok(parseHit({ objectID: 'M', price: 300 }).fares.every(f => f.price === undefined), 'a bare from price is not an inside fare');
   assert.equal(cabinType('Mega RockStar Quarters'), 'SUITE');
 });
 
@@ -242,7 +240,6 @@ test('a line that failed rests until the nightly read', () => {
   const lines = plan('between', { ncl: { status: 'failed' }, carnival: { status: 'partial' } });
   assert.ok(!lines.includes('ncl') && lines.includes('carnival') && lines.includes('royal-caribbean'));
   assert.ok(plan('nightly', { ncl: { status: 'failed' } }).includes('ncl'));
-  for (const m of OTHER_MARKETS) assert.ok(plan('countries').includes(`celebrity:${m}`));
   assert.deepEqual(plan('ncl:CA  carnival'), ['ncl:CA', 'carnival']);
 });
 
@@ -274,8 +271,23 @@ test('other countries: one answer prices every date of a cruise, each by its own
     })) });
   });
   const got: RawSailing[] = [];
-  const ctx = { market: 'IT', log() {}, add: (s: RawSailing) => { got.push(s); }, outOfTime: () => false, coverage() {} } as Context;
+  const ctx = { market: 'IT', currency: 'EUR', log() {}, add: (s: RawSailing) => { got.push(s); }, outOfTime: () => false, coverage() {} } as Context;
   await readItineraries({ ...celebrity, taxUnclear: [] }, ['2099-02-01', '2099-01-01'].map(sailDate => raw({ code: 'P', sailDate, fares: [] })), ctx);
   assert.deepEqual(got.map(s => [s.sailDate, s.fares[0]!.price, s.taxesIncluded]), [['2099-01-01', 100, undefined], ['2099-02-01', 200, false]]);
   assert.ok(requests <= 2);
+});
+
+test('every country of every line gets its turn within the nights planned, and only once', () => {
+  const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', {}, new Date(Date.UTC(2027, 0, 1 + i)))).flat();
+  assert.deepEqual(nights.sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
+});
+
+test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
+  const price = (cabinType: string, fullPrice: number, o = {}) => ({ cabinType, fullPrice, hasHotel: false, hasFlight: false, ...o });
+  const s = parseCruise('www.msccruises.ca', { itineraryName: '', mainArea: 'MED', embkPort: 'PMO', shipName: 'MSC Euribia', days: [
+    { name: 'Palermo (Monreale), Italy', portCode: 'PMO' }, { name: 'SEADAY', portCode: 'SEADAY' }, { name: 'Barcelona, Spain', portCode: 'BCN' },
+  ] }, { cruiseId: 'ER20270303PMOPMO', departureDate: '2027-03-03', numberOfNights: 7, prices: [price('INS', 1559), price('INS', 900, { hasFlight: true }), price('YTC', 4489)] });
+  assert.deepEqual([s.itinerary, s.ports, s.region], ['7-Night Mediterranean Cruise from Palermo', ['Barcelona, Spain'], 'Mediterranean']);
+  assert.deepEqual(s.fares.map(f => [f.cabin, f.price]), [['INTERIOR', 1559], ['SUITE', 4489]]);
+  assert.equal(mscUrl('www.msccruises.ca', 'ER1', '2027-03-03'), 'https://www.msccruises.ca/search-result?departureDateFrom=03%2F03%2F2027&departureDateTo=03%2F03%2F2027&passengers=2%7C0%7C0%7C0&cids=ER1');
 });

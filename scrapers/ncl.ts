@@ -4,8 +4,11 @@ import type { Market } from '../lib/markets.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
 const PAGE = 50;
-/** Norwegian's site for each country. Ireland's shows a maintenance page and the Netherlands has none (2026-12-29). */
-const SITES: Partial<Record<Market, string>> = { US: '', CA: '/ca/en', GB: '/uk/en', DE: '/de/de', FR: '/fr/fr', IT: '/it/it', AU: '/au/en' };
+/**
+ * Norwegian's site for each country (2026-12-29). Ireland's shows a maintenance page, and there is none for the
+ * Netherlands or Austria. Japan, India, Norway and Argentina have one that shows the US prices.
+ */
+const SITES: Partial<Record<Market, string>> = { US: '', CA: '/ca/en', GB: '/uk/en', DE: '/de/de', FR: '/fr/fr', IT: '/it/it', AU: '/au/en', ES: '/es/es', BR: '/br/pt', NZ: '/nz/en' };
 
 const CABINS: Record<string, Cabin> = {
   INSIDE: 'INTERIOR', OCEANVIEW: 'OCEANVIEW', BALCONY: 'BALCONY', MINISUITE: 'MINI_SUITE', SUITE: 'SUITE', HAVEN: 'SUITE',
@@ -47,7 +50,7 @@ export function parseItinerary(code: string, data: any, site = ''): RawSailing[]
 export default {
   line: 'ncl',
   minSailings: 700,
-  markets: ['US', 'CA', 'GB', 'DE', 'FR', 'IT', 'AU'],
+  markets: Object.keys(SITES) as Market[],
   // The US cruise page says "Includes taxes, fees and port expenses" beside the same price (checked on one cruise, 2026-12-29).
   taxesIncluded: market => market === 'US' ? true : null,
   async scrape(ctx) {

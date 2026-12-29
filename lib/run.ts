@@ -10,6 +10,7 @@ export async function runScraper(
   const label = market === 'US' ? scraper.line : `${scraper.line} ${market}`;
   const taxesIncluded = (typeof scraper.taxesIncluded === 'function' ? scraper.taxesIncluded(market) : scraper.taxesIncluded) ?? null;
   const minSailings = typeof scraper.minSailings === 'function' ? scraper.minSailings(market) : scraper.minSailings;
+  const currency = scraper.currencies?.[market] ?? MARKETS[market].currency;
   const started = now();
   const today = started.toISOString().slice(0, 10);
   const sailings = new Map<string, Sailing>();
@@ -17,12 +18,12 @@ export async function runScraper(
   let read: number | null = null, expected: number | null = null, error: string | null = null;
 
   try {
-    if (market !== 'US' && !scraper.markets?.includes(market)) throw new Error(`does not read prices for ${market}`);
+    if (!(scraper.markets ?? ['US']).includes(market)) throw new Error(`does not read prices for ${market}`);
     await scraper.scrape({
-      market,
+      market, currency,
       log: m => log(`[${label}] ${m}`),
       add: raw => {
-        const s = normalise(scraper.line, raw, today, MARKETS[market].currency);
+        const s = normalise(scraper.line, raw, today, currency);
         if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
         else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) sailings.set(s.id, s);
       },

@@ -15,8 +15,8 @@ Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playw
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - Three workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
   - `scrape.yml`, 04:00 UTC: US fares of every line, about 4 minutes.
-  - `check.yml`, every 4 hours in between: the same lines again, without Virgin. A miss is only a warning, and a line that failed rests until the nightly read.
-  - `countries.yml`, every second night at 05:30 UTC, because it takes far longer: other countries. See "Countries".
+  - `check.yml`, every 4 hours in between: the same lines again, without MSC and Virgin. A miss is only a warning, and a line that failed rests until the nightly read.
+  - `countries.yml`, every night at 05:30 UTC: a quarter of the other countries, so each is read every fourth night. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
 - Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
@@ -47,9 +47,10 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 
 | Line | Countries | Notes |
 |---|---|---|
-| Royal Caribbean | US CA GB IE DE FR IT NL AU | Ireland is offered only some cruises. Many Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
-| Celebrity | US CA GB IE DE FR IT NL AU | Ireland as above. The tax flag for Italy does not fit its prices, so it is `null` |
-| Norwegian | US CA GB DE FR IT AU | Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
+| Royal Caribbean | US CA GB IE DE FR IT NL AU AT ES BR JP BE NO | Ireland is offered only some cruises. Brazil and Japan are sold in US dollars. Sailings whose price leaves out taxes say `taxesIncluded: false`: all in Spain, Brazil and Japan, many in Italy. Portugal and Greece ask the same as Belgium |
+| Celebrity | the same and NZ | As above. The tax flag for Italy and Spain does not fit the prices, so it is `null` |
+| Norwegian | US CA GB DE FR IT AU ES BR NZ | Ireland's site was down for maintenance. Its sites for Japan, India, Norway and Argentina show the US prices. Names are in the site's language |
+| MSC | CA AU NZ BE NL DK FI NO SE | The US, UK, German, Austrian, Swiss and Irish sites refuse the visit (401) |
 | Carnival | US AU | The UK site shows no prices, and Canada gets the US ones |
 | Disney | US GB DE | The other EU addresses show US dollars. Canada and Australia show the US price converted |
 | Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
@@ -63,7 +64,6 @@ Tips are not looked at yet, and countries may differ in whether they are include
 ## Not running
 
 - `princess.ts` relies on cookies copied from a browser session, and is not scheduled. Princess's pages answer "This request cannot be served" to an ordinary automated browser.
-- `msc.ts` works from the command line but is not scheduled: MSC's site answers 401 to it (checked 2026-12-29).
 - `virgin-voyages.ts` is tried daily but finds a maintenance page (2026-12-29). Until it works, its failure does not fail the run.
 - `viking.ts` is not one of the app's 10 lines. These two still use the old Buildpad code.
 - Cunard has no scraper. Its search page refused an ordinary automated browser on 2026-12-29, as did its UK, Australian and German ones.
