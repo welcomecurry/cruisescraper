@@ -13,10 +13,11 @@ Needs Node 22.18 or newer. Disney, MSC, Silversea and Atlas also need `npm ci &&
 ## How it works
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
-- Three workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
+- Four workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
   - `scrape.yml`, 04:00 UTC: US fares of every line, about 14 minutes, because Princess has a page per cruise.
   - `check.yml`, every 4 hours in between: the same lines again, without MSC. A miss is only a warning, and a line that failed rests until the nightly read.
   - `countries.yml`, every night at 05:30 UTC: a sixth of the other countries, so each is read every sixth night. Royal Caribbean and Celebrity read their US prices again first, so both are from the same hour. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
+  - `slow.yml`, every 4 hours beside the others: Oceania, whose site asks for 10 seconds between requests. It takes over an hour and a half, which does not fit the free minutes of a private repository.
 - GitHub's own schedule cannot be relied on: it had started nothing here by 2026-12-29 14:00 UTC. `timer.sql` starts the same workflows from the app's Supabase database, once it is installed there with a GitHub token. Each has spare start times. `started.json` on the `data` branch says when each last read, and the spare starts then do nothing.
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
 - Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
@@ -87,6 +88,7 @@ Added on 2026-12-29. These sites refuse an automated browser, but give their pub
 | Princess | What each cruise's page states for search engines. 1,042 pages, 13 minutes | Taxes, fees |
 | Virgin | The service behind its booking pages. The total is for two, so halved | Taxes, fees |
 | Explora | Its journey search, one price per journey. All rooms are suites | Tips, drinks. Taxes are not mentioned there, so `taxesIncluded` is `null` |
+| Oceania | The table on each cruise's page. Categories with a waiting list are left out, so it can be above the finder's "from" price | Tips, some drinks. Taxes are not mentioned, so `taxesIncluded` is `null` |
 
 Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
 

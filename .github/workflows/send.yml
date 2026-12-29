@@ -3,7 +3,7 @@ name: Send fares to the app
 # Runs after every scrape, even one where a line failed: the data branch only ever holds good reads.
 on:
   workflow_run:
-    workflows: [Daily price scrape, Price check, Other countries]
+    workflows: [Daily price scrape, Price check, Other countries, Slow lines]
     types: [completed]
     branches: [main]
   workflow_dispatch:

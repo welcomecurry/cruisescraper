@@ -7,6 +7,8 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 /** Every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
   'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'virgin-voyages'];
+/** In a job of its own, every 4 hours: its site asks for 10 seconds between requests. */
+const SLOW = ['oceania'];
 /** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. */
 const ONCE = ['msc:CA'];
 
@@ -33,6 +35,7 @@ export function plan(name: string, status: Record<string, { status: string }> = 
   if (name === 'nightly') return [...LINES, ...ONCE];
   // A line that refused or failed gets a rest until the nightly read, instead of more requests.
   if (name === 'between') return LINES.filter(line => status[line]?.status !== 'failed');
+  if (name === 'slow') return SLOW;
   if (name === 'countries') {
     const night = Math.floor(now.getTime() / 86_400_000) % NIGHTS;
     return Object.entries(COUNTRIES).flatMap(([line, markets]) => {
@@ -47,7 +50,7 @@ export function plan(name: string, status: Record<string, { status: string }> = 
  * GitHub starts scheduled runs late and drops some: on 2026-12-29 the 12:10 check never came. So each schedule has
  * several start times, and all but the first that comes find that there is nothing to do. The hours leave room for a late start.
  */
-const HOURS: Record<string, number> = { nightly: 20, between: 3.25, countries: 20 };
+const HOURS: Record<string, number> = { nightly: 20, between: 3.25, countries: 20, slow: 3.25 };
 export type Started = Record<string, string>;
 
 export function due(name: string, started: Started = {}, now = new Date()): boolean {
@@ -57,10 +60,14 @@ export function due(name: string, started: Started = {}, now = new Date()): bool
 }
 
 if (import.meta.main) {
-  const [name = '', dir = 'data'] = process.argv.slice(2);
+  const [name = '', dir = 'data', note, from = ''] = process.argv.slice(2);
   const read = (file: string) => existsSync(join(dir, file)) ? JSON.parse(readFileSync(join(dir, file), 'utf8')) : {};
   const started: Started = read('started.json');
-  if (process.env.ONLY_IF_DUE === 'true' && !due(name, started)) console.error(`${name} already ran at ${started[name] ?? started.nightly}`);
+  // Another run may have saved while this one read: keep its start times, and add when this one started.
+  if (note === '--note') {
+    const mine: Started = existsSync(from) ? JSON.parse(readFileSync(from, 'utf8')) : {};
+    if (name in HOURS && mine[name]) writeFileSync(join(dir, 'started.json'), JSON.stringify({ ...started, [name]: mine[name] }, null, 2) + '\n');
+  } else if (process.env.ONLY_IF_DUE === 'true' && !due(name, started)) console.error(`${name} already ran at ${started[name] ?? started.nightly}`);
   else {
     // Saved with the fares, so a run that never got that far does not count.
     if (name in HOURS) writeFileSync(join(dir, 'started.json'), JSON.stringify({ ...started, [name]: new Date().toISOString() }, null, 2) + '\n');

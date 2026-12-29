@@ -1,0 +1,27 @@
+name: Slow lines
+
+# Oceania asks for 10 seconds between requests, so its 566 cruises take over an hour and a half. It is read beside the others.
+on:
+  schedule:
+    - cron: '12,42 1,5,9,13,17,21 * * *'
+  workflow_dispatch:
+    inputs:
+      only_if_due:
+        description: Skip it if this read already ran, for timers
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slow
+  cancel-in-progress: false
+
+jobs:
+  read:
+    uses: ./.github/workflows/read.yml
+    with:
+      targets: slow
+      minutes: 125
+      only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}
