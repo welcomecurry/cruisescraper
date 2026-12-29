@@ -187,7 +187,8 @@ export function taxToAdd(site: RoyalSite, d: any, unclear: boolean, same?: any):
   if (!unclear && d.includesTaxesAndFees !== false) return 0;
   const stated = d.taxesAndFees?.amount;
   const tax = typeof stated === 'number' && stated > 0 ? stated : null;
-  if (!unclear) return tax;
+  // Nothing to add: Celebrity's river cruises. Japan's prices for all 344 rooms equalled the US ones, which include taxes (2026-12-29).
+  if (!unclear) return stated === 0 ? 0 : tax;
   const rooms = (x: any) => lowest(site, (x?.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]));
   const theirs = rooms(same);
   const gaps = [...rooms(d)].flatMap(([cabin, price]) => theirs.has(cabin) ? [theirs.get(cabin)! - price] : []);
