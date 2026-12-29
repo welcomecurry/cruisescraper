@@ -156,15 +156,15 @@
   "silversea": {
     "line": "silversea",
     "market": "US",
-    "status": "partial",
-    "startedAt": "2026-12-29T12:47:16.365Z",
-    "finishedAt": "2026-12-29T12:48:05.927Z",
-    "sailings": 364,
-    "fares": 777,
+    "status": "ok",
+    "startedAt": "2026-12-29T14:01:50.093Z",
+    "finishedAt": "2026-12-29T14:05:39.454Z",
+    "sailings": 1071,
+    "fares": 2559,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "api2.digital.silversea.com/v2/cruisePriceAndOffers/OR271106007 refused the request (403)",
-    "lastGoodAt": "2026-12-29T10:52:36.600Z"
+    "expected": 1071,
+    "read": 1071,
+    "message": null,
+    "lastGoodAt": "2026-12-29T14:05:39.454Z"
   }
 }
