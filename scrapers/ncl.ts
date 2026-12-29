@@ -1,10 +1,11 @@
 /** Norwegian: the search lists itinerary codes, then one call per itinerary returns every date and cabin price. */
 import { eachLimit, fetchJson, sleep } from '../lib/http.ts';
+import type { Market } from '../lib/markets.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
-const API = 'https://www.ncl.com/api/vacations';
 const PAGE = 50;
-const HEADERS = { Origin: 'https://www.ncl.com', Referer: 'https://www.ncl.com/cruises' };
+/** Norwegian's site for each country. Ireland's shows a maintenance page and the Netherlands has none (2026-12-29). */
+const SITES: Partial<Record<Market, string>> = { US: '', CA: '/ca/en', GB: '/uk/en', DE: '/de/de', FR: '/fr/fr', IT: '/it/it', AU: '/au/en' };
 
 const CABINS: Record<string, Cabin> = {
   INSIDE: 'INTERIOR', OCEANVIEW: 'OCEANVIEW', BALCONY: 'BALCONY', MINISUITE: 'MINI_SUITE', SUITE: 'SUITE', HAVEN: 'SUITE',
@@ -24,7 +25,7 @@ export function shipFromCode(code: string): string | null {
 /** Cruise plus hotel nights and tours on land. The cruise alone is listed separately, and the prices do not compare. */
 export const isCruisetour = (code: string, title?: string) => /CRUISET|^[NS]B/.test(code) || /cruise ?tour/i.test(title ?? '');
 
-export function parseItinerary(code: string, data: any): RawSailing[] {
+export function parseItinerary(code: string, data: any, site = ''): RawSailing[] {
   const it = data?.itineraryDetails ?? {};
   const byDate = new Map<string, any[]>();
   for (const room of data?.pricingStateRooms ?? []) {
@@ -35,7 +36,7 @@ export function parseItinerary(code: string, data: any): RawSailing[] {
     code, sailDate, returnDate: rooms[0].sailEndDate, nights: it.duration?.itinerary, ship: shipFromCode(code),
     itinerary: it.title, departurePort: it.embarkationPort?.title, departurePortCode: it.embarkationPort?.code,
     region: it.destinations?.[0]?.title ?? it.destinations?.[0]?.code, ports: (it.portsOfCall ?? []).map((p: any) => p.title),
-    bookingUrl: `https://www.ncl.com/vacation-builder?itineraryCode=${code}`,
+    bookingUrl: `https://www.ncl.com${site}/vacation-builder?itineraryCode=${code}`,
     fares: rooms.flatMap(r => {
       const cabin = CABINS[r.stateroomType];
       return cabin && r.status === 'AVAILABLE' ? [{ cabin, price: r.combinedPrice, currency: r.currencyCode }] : [];
@@ -46,11 +47,15 @@ export function parseItinerary(code: string, data: any): RawSailing[] {
 export default {
   line: 'ncl',
   minSailings: 700,
+  markets: ['US', 'CA', 'GB', 'DE', 'FR', 'IT', 'AU'],
   async scrape(ctx) {
+    const site = SITES[ctx.market]!;
+    const api = `https://www.ncl.com${site}/api/vacations`;
+    const headers = { Origin: 'https://www.ncl.com', Referer: `https://www.ncl.com${site}/cruises` };
     const codes = new Set<string>(), tours = new Set<string>();
     let total = Infinity;
     for (let offset = 0; offset < total; offset += PAGE) {
-      const json = await fetchJson(`${API}/search?guests=2&limit=${PAGE}&offset=${offset}`, { headers: HEADERS });
+      const json = await fetchJson(`${api}/search?guests=2&limit=${PAGE}&offset=${offset}`, { headers });
       total = json?.total ?? 0;
       for (const it of json?.itineraries ?? []) if (it.code) (isCruisetour(it.code, it.title) ? tours : codes).add(it.code);
       await sleep(400);
@@ -59,8 +64,8 @@ export default {
 
     let read = 0;
     const done = await eachLimit([...codes], 3, 300, async code => {
-      const data = await fetchJson(`${API}/sailings/${code}?guests=2`, { headers: HEADERS, allowMissing: true });
-      if (data && !isCruisetour(code, data.itineraryDetails?.title)) parseItinerary(code, data).forEach(ctx.add);
+      const data = await fetchJson(`${api}/sailings/${code}?guests=2`, { headers, allowMissing: true });
+      if (data && !isCruisetour(code, data.itineraryDetails?.title)) parseItinerary(code, data, site).forEach(ctx.add);
       if (++read % 100 === 0) ctx.log(`${read} itineraries read`);
     }, ctx.outOfTime);
     ctx.coverage(done + tours.size, total);

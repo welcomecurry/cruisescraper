@@ -1,6 +1,7 @@
 /** Shared request handling: timeouts, retries with backoff, and clear errors. */
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+/** Says what this is, instead of passing for a browser. The five working sites accept it (2026-12-29). */
+const USER_AGENT = 'fare-checker/2.0';
 
 /** The site refused us. Never retried and never worked around. */
 export class RefusedError extends Error {}

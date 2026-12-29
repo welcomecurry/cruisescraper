@@ -1,4 +1,5 @@
 import { scrapeRoyalSite, type RoyalSite } from '../lib/royal-group.ts';
+import { OTHER_MARKETS } from '../lib/markets.ts';
 import type { Scraper } from '../lib/types.ts';
 
 export const site: RoyalSite = {
@@ -11,4 +12,9 @@ export const site: RoyalSite = {
   ],
 };
 
-export default { line: 'celebrity', minSailings: 300, taxesIncluded: true, scrape: ctx => scrapeRoyalSite(site, ctx) } satisfies Scraper;
+export default {
+  line: 'celebrity', markets: OTHER_MARKETS,
+  minSailings: market => market === 'US' ? 300 : 60, // Ireland is only offered some of the cruises
+  taxesIncluded: true,
+  scrape: ctx => scrapeRoyalSite(site, ctx),
+} satisfies Scraper;

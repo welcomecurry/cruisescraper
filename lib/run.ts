@@ -1,13 +1,15 @@
+import { MARKETS, type Market } from './markets.ts';
 import { normalise } from './normalise.ts';
 import { SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
-
-export const MARKET = 'US';
 
 /** Runs one scraper. Never throws: a failure is part of the report. */
 export async function runScraper(
   scraper: Scraper,
-  { budgetMs = 40 * 60_000, now = () => new Date(), log = console.log as (m: string) => void } = {},
+  { market = 'US' as Market, budgetMs = 40 * 60_000, now = () => new Date(), log = console.log as (m: string) => void } = {},
 ): Promise<{ report: RunReport; file: LineFile }> {
+  const label = market === 'US' ? scraper.line : `${scraper.line} ${market}`;
+  const taxesIncluded = (typeof scraper.taxesIncluded === 'function' ? scraper.taxesIncluded(market) : scraper.taxesIncluded) ?? null;
+  const minSailings = typeof scraper.minSailings === 'function' ? scraper.minSailings(market) : scraper.minSailings;
   const started = now();
   const today = started.toISOString().slice(0, 10);
   const sailings = new Map<string, Sailing>();
@@ -15,10 +17,12 @@ export async function runScraper(
   let read: number | null = null, expected: number | null = null, error: string | null = null;
 
   try {
+    if (market !== 'US' && !scraper.markets?.includes(market)) throw new Error(`does not read prices for ${market}`);
     await scraper.scrape({
-      log: m => log(`[${scraper.line}] ${m}`),
+      market,
+      log: m => log(`[${label}] ${m}`),
       add: raw => {
-        const s = normalise(scraper.line, raw, today);
+        const s = normalise(scraper.line, raw, today, MARKETS[market].currency);
         if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
         else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) sailings.set(s.id, s);
       },
@@ -33,22 +37,22 @@ export async function runScraper(
   const fares = list.reduce((n, s) => n + s.fares.length, 0);
   const notes: string[] = [];
   if (error) notes.push(error);
-  if (list.length < scraper.minSailings) notes.push(`only ${list.length} sailings, expected at least ${scraper.minSailings}`);
+  if (list.length < minSailings) notes.push(`only ${list.length} sailings, expected at least ${minSailings}`);
   if (list.length && !fares) notes.push('no fares');
   const short = read !== null && expected !== null && read < expected * 0.95;
   if (short) notes.push(`read ${read} of ${expected}`);
 
-  const useless = list.length < scraper.minSailings || !fares;
+  const useless = list.length < minSailings || !fares;
   const status = useless ? 'failed' : error || short ? 'partial' : 'ok';
-  if (reasons.size) log(`[${scraper.line}] rejected: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  if (reasons.size) log(`[${label}] rejected: ${[...reasons].map(([k, n]) => `${k} ${n}`).join(', ')}`);
 
   const finishedAt = now().toISOString();
   return {
     report: {
-      line: scraper.line, market: MARKET, status, startedAt: started.toISOString(), finishedAt,
+      line: scraper.line, market, status, startedAt: started.toISOString(), finishedAt,
       sailings: list.length, fares, rejected: [...reasons.values()].reduce((a, b) => a + b, 0),
       expected, read, message: notes.join('; ') || null,
     },
-    file: { schema: SCHEMA_VERSION, line: scraper.line, market: MARKET, checkedAt: finishedAt, taxesIncluded: scraper.taxesIncluded ?? null, priceBasis: scraper.priceBasis ?? null, sailings: list },
+    file: { schema: SCHEMA_VERSION, line: scraper.line, market, checkedAt: finishedAt, taxesIncluded, priceBasis: scraper.priceBasis ?? null, sailings: list },
   };
 }

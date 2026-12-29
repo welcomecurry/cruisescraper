@@ -22,7 +22,7 @@ export function toMinor(value: unknown): number | null {
 
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ') : null);
 
-export function normalise(line: string, raw: RawSailing, today: string): Sailing | { rejected: string } {
+export function normalise(line: string, raw: RawSailing, today: string, expected = 'USD'): Sailing | { rejected: string } {
   const code = text(raw.code);
   const sailDate = toDate(raw.sailDate);
   if (!code) return { rejected: 'no sailing code' };
@@ -40,10 +40,11 @@ export function normalise(line: string, raw: RawSailing, today: string): Sailing
   const best = new Map<string, Fare>();
   for (const f of raw.fares) {
     const amount = toMinor(f.price);
-    const currency = f.currency ?? 'USD';
+    const currency = f.currency ?? expected;
     if (amount === null || !CABINS.includes(f.cabin) || !/^[A-Z]{3}$/.test(currency)) continue;
     const held = best.get(f.cabin);
-    if (held && held.currency !== currency) return { rejected: 'mixed currencies' };
+    // A site that falls back to its home currency would otherwise look like a bargain abroad.
+    if (currency !== expected) return { rejected: `priced in ${currency}, not ${expected}` };
     if (!held || amount < held.amount) best.set(f.cabin, { cabin: f.cabin, amount, currency });
   }
 
@@ -59,6 +60,7 @@ export function normalise(line: string, raw: RawSailing, today: string): Sailing
     sailDate,
     returnDate,
     ports: (raw.ports ?? []).map(text).filter((p): p is string => p !== null),
+    ...(raw.taxesIncluded === false && { taxesIncluded: false as const }),
     bookingUrl: /^https:\/\//.test(raw.bookingUrl ?? '') ? raw.bookingUrl! : null,
     fares: CABINS.flatMap(c => best.get(c) ?? []),
   };
