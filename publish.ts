@@ -6,7 +6,7 @@ import { publish } from './lib/publish.ts';
 const [from = 'out', to = 'data'] = process.argv.slice(2);
 const warnOnly = process.env.WARN_ONLY === 'true';
 const files = existsSync(from) ? readdirSync(from).filter(f => f.endsWith('.json')).sort() : [];
-// The app reads the US files only. Other countries go in a folder of their own, so none can slip into its US prices.
+// Other countries go in a folder of their own, so none can slip into its US prices.
 const rows = files.map(f => {
   const result = JSON.parse(readFileSync(join(from, f), 'utf8'));
   const { market } = result.report;
