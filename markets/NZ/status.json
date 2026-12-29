@@ -16,16 +16,16 @@
   "celebrity": {
     "line": "celebrity",
     "market": "NZ",
-    "status": "failed",
-    "startedAt": "2026-12-29T06:45:35.931Z",
-    "finishedAt": "2026-12-29T06:45:35.981Z",
-    "sailings": 0,
-    "fares": 0,
+    "status": "ok",
+    "startedAt": "2026-12-29T11:13:42.944Z",
+    "finishedAt": "2026-12-29T11:25:17.267Z",
+    "sailings": 447,
+    "fares": 1358,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "www.celebritycruises.com/graph refused the request (403); only 0 sailings, expected at least 60",
-    "lastGoodAt": null
+    "expected": 2225,
+    "read": 2225,
+    "message": null,
+    "lastGoodAt": "2026-12-29T11:25:17.267Z"
   },
   "msc": {
     "line": "msc",

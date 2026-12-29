@@ -17,15 +17,15 @@
     "line": "celebrity",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T10:01:47.606Z",
-    "finishedAt": "2026-12-29T10:02:19.472Z",
-    "sailings": 2227,
-    "fares": 7178,
+    "startedAt": "2026-12-29T10:53:19.600Z",
+    "finishedAt": "2026-12-29T10:53:47.508Z",
+    "sailings": 2226,
+    "fares": 7177,
     "rejected": 0,
     "expected": 750,
     "read": 750,
     "message": null,
-    "lastGoodAt": "2026-12-29T10:02:19.472Z"
+    "lastGoodAt": "2026-12-29T10:53:47.508Z"
   },
   "holland-america": {
     "line": "holland-america",
