@@ -176,7 +176,7 @@ export async function readItineraries(site: RoyalSite, sailings: RawSailing[], c
   const key = (code: unknown, date: unknown) => `${code}|${dayOf(date)}`;
   const waiting = new Map(sailings.map(s => [key(s.code, s.sailDate), s]));
   let requests = 0, found = 0;
-  await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 4, 200, async sailing => {
+  await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 6, 200, async sailing => {
     if (!waiting.has(key(sailing.code, sailing.sailDate))) return;
     requests++;
     const answer = await askItinerary(site, ctx, sailing);

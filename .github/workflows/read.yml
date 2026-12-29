@@ -34,12 +34,12 @@ jobs:
         run: npm ci && npx playwright install chromium --only-shell
         timeout-minutes: 3
         continue-on-error: true
-      # Every scraper stops itself after 40 minutes and keeps what it read, well before the job is killed.
+      # The scrapers stop themselves after 45 minutes and keeps what it read, well before the job is killed.
       # Only the nightly US read can fail the run: every failed run emails the owner, and status.json has the rest.
       - if: steps.plan.outputs.targets != ''
         run: node run.ts $TARGETS
         env:
-          BUDGET_MINUTES: '40'
+          BUDGET_MINUTES: '45'
           TARGETS: ${{ steps.plan.outputs.targets }}
           WARN_ONLY: ${{ inputs.targets != 'nightly' }}
       - if: ${{ !cancelled() && steps.plan.outputs.targets != '' }}

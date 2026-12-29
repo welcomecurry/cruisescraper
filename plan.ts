@@ -11,9 +11,9 @@ const ONCE = ['msc:CA', 'virgin-voyages'];
 
 /**
  * Other countries. One country of Royal Caribbean takes 5 minutes, so all of them take over an hour. GitHub's free
- * minutes do not stretch to that every night, so each is read every fourth night. Lines are read at the same time.
+ * minutes do not stretch to that every night, so each is read every sixth night. Lines are read at the same time.
  */
-export const NIGHTS = 4;
+export const NIGHTS = 6;
 export const COUNTRIES: Record<string, Market[]> = {
   'royal-caribbean': ROYAL_MARKETS,
   celebrity: [...ROYAL_MARKETS, 'NZ'],

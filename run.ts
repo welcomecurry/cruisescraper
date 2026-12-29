@@ -15,6 +15,9 @@ export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'hollan
  */
 const MAY_FAIL = ['virgin-voyages'];
 
+/** All lines and countries share this time. What has not started by then is left for another night. */
+const END = Date.now() + Number(process.env.BUDGET_MINUTES ?? 45) * 60_000;
+
 const turns = new Map<string, Market[]>();
 for (const arg of process.argv.slice(2)) {
   const [line = '', market = 'US'] = arg.split(':');
@@ -28,7 +31,7 @@ if (!turns.size) { console.error('Name at least one line'); process.exit(2); }
 
 async function run(line: string, market: Market): Promise<RunStatus> {
   const scraper: Scraper = (await import(`./scrapers/${line}.ts`)).default;
-  const result = await runScraper(scraper, { market, budgetMs: Number(process.env.BUDGET_MINUTES ?? 40) * 60_000 });
+  const result = await runScraper(scraper, { market, budgetMs: END - Date.now() });
   writeFileSync(`out/${line}.${market}.json`, JSON.stringify(result));
   const { status, sailings, fares, message } = result.report;
   const label = `[${line} ${market}]`;
@@ -48,6 +51,9 @@ async function run(line: string, market: Market): Promise<RunStatus> {
 mkdirSync('out', { recursive: true });
 let failed = false;
 await Promise.all([...turns].map(async ([line, markets]) => {
-  for (const market of markets) if ((await run(line, market)) === 'failed' && !MAY_FAIL.includes(line)) failed = true;
+  for (const market of markets) {
+    if (Date.now() > END - 60_000) { console.log(`::warning title=${line} ${market}::not started, out of time`); continue; }
+    if ((await run(line, market)) === 'failed' && !MAY_FAIL.includes(line)) failed = true;
+  }
 }));
 process.exit(failed && process.env.WARN_ONLY !== 'true' ? 1 : 0);
