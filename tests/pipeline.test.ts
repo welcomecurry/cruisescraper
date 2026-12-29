@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
-import { COUNTRIES, due, plan, type Read, TURNS } from '../plan.ts';
+import { COUNTRIES, due, dueLines, plan, type Read, TURNS } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
 import { EURO } from '../lib/markets.ts';
@@ -311,17 +311,19 @@ function readsOf(count: number, failing: string[] = []) {
   });
 }
 
-test('every country of every line is read once a day, and a failed one sooner', () => {
-  const day = readsOf(TURNS).flat();
-  assert.ok(day.indexOf('celebrity:US') < day.indexOf('celebrity:CA'));
+test('every country of every line is read twice a day, and a failed one sooner', () => {
+  const half = readsOf(TURNS).flat();
   for (const [line, markets] of Object.entries(COUNTRIES)) {
-    if (line !== 'virgin-voyages') for (const m of markets) assert.ok(day.includes(`${line}:${m}`), `${line}:${m}`);
+    if (!['virgin-voyages', 'explora'].includes(line)) for (const m of markets) assert.ok(half.includes(`${line}:${m}`), `${line}:${m}`);
   }
+  // Explora gets two at a time, because it asked for a pause after three.
+  const explora = readsOf(7).map(r => r.filter(t => t.startsWith('explora')));
+  assert.ok(explora.every(r => r.length === 2) && new Set(explora.flat()).size === COUNTRIES.explora!.length);
   // Virgin gets one a day, with its euro countries together.
-  assert.deepEqual(readsOf(TURNS * 5).map(r => r.filter(t => t.startsWith('virgin'))).filter(r => r.length).map(r => r[0]),
+  assert.deepEqual(readsOf(30).map(r => r.filter(t => t.startsWith('virgin'))).filter(r => r.length).map(r => r[0]),
     ['CA', 'GB', 'AU', 'NZ', 'IE'].map(m => `virgin-voyages:${m}`));
-  const tries = readsOf(TURNS * 3, ['celebrity:GB']).flatMap((r, i) => r.includes('celebrity:GB') ? [i] : []);
-  assert.ok(tries.length > 3 && tries.every((t, i) => !i || (t - tries[i - 1]! > 1 && t - tries[i - 1]! < TURNS)), String(tries));
+  const tries = (failing: string[]) => readsOf(18, failing).filter(r => r.includes('celebrity:GB')).length;
+  assert.ok(tries(['celebrity:GB']) > tries([]), `${tries(['celebrity:GB'])} and ${tries([])}`);
 });
 
 test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
@@ -346,10 +348,15 @@ test('a spare scheduled start does nothing, and a late or missing one does not c
   assert.ok(due('nightly', {}, at('04:02')));
   assert.ok(!due('nightly', { nightly: at('04:03').toISOString() }, at('04:22')));
   assert.ok(due('nightly', { nightly: '2027-01-01T05:30:00Z' }, at('04:02')));
-  assert.ok(!due('between', { nightly: at('05:10').toISOString(), between: '2027-01-01T20:07:00Z' }, at('08:07')));
-  assert.ok(due('between', { nightly: at('05:10').toISOString() }, at('08:37')));
-  assert.ok(due('between', { between: at('09:20').toISOString() }, at('12:37')));
-  assert.ok(!due('between', { between: at('12:08').toISOString() }, at('13:07')));
+  // The hourly check goes by when each line was last read, whichever read that was.
+  const lines = (read: Partial<Read>, clock: string) => dueLines(() => ({ status: 'ok', startedAt: at('05:08').toISOString(), finishedAt: at('05:12').toISOString(), ...read }), at(clock));
+  assert.deepEqual(lines({}, '05:37'), []);
+  assert.ok(lines({}, '06:07').includes('carnival') && !lines({}, '06:07').includes('princess') && !lines({}, '06:07').includes('msc:CA'));
+  assert.ok(lines({}, '07:07').includes('princess') && !lines({}, '08:07').includes('virgin-voyages') && lines({}, '09:07').includes('virgin-voyages'));
+  // One that failed is tried an hour later, one that refused gets four hours of rest.
+  assert.ok(lines({ status: 'failed', message: 'only 3 sailings' }, '06:07').includes('carnival'));
+  assert.ok(!lines({ status: 'failed', message: 'x refused the request (403)' }, '08:07').includes('carnival') && lines({ status: 'failed', message: 'x refused the request (403)' }, '09:07').includes('carnival'));
+  assert.ok(dueLines(() => undefined).includes('carnival'));
 });
 
 test('sold out: only cabins the ship sells on another date, never one with a fare, and all of them for a whole cruise', async () => {
@@ -409,7 +416,7 @@ test('Carnival: the days of the itinerary, without its club meetups', () => {
 test('a line with one price in euros is planned once for all euro countries, and that read counts for each', async () => {
   const lines = ['holland-america', 'seabourn', 'crystal', 'virgin-voyages'];
   for (const line of lines) {
-    const reads = readsOf(line === 'virgin-voyages' ? TURNS * 5 : TURNS);
+    const reads = readsOf(line === 'virgin-voyages' ? 30 : TURNS);
     const euros = reads.map(r => r.filter(t => EURO.some(m => t === `${line}:${m}`))).filter(r => r.length);
     assert.ok(euros.length && euros.every(r => r.length === EURO.length), line);
     const scraper = (await import(`../scrapers/${line}.ts`)).default;

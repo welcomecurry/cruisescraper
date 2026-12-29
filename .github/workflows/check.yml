@@ -1,11 +1,10 @@
 name: Price check
 
-# US fares again, every 4 hours between the nightly reads. "Send fares to the app" runs after it, and tells people with Premium.
+# US fares again, every hour. plan.ts says which lines, because some sites need longer pauses. "Send fares to the app" runs after it, and tells people with Premium.
 on:
   schedule:
-    # GitHub drops some scheduled starts, so each has three. plan.ts skips the spare ones.
-    - cron: '7,37 0,8,12,16,20 * * *'
-    - cron: '7 1,9,13,17,21 * * *'
+    # GitHub drops most scheduled starts, so timer.sql starts it too. plan.ts skips the spare ones.
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       only_if_due:

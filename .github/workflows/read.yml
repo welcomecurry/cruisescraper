@@ -54,25 +54,29 @@ jobs:
           NODE_OPTIONS: --max-http-header-size=131072
           TARGETS: ${{ steps.plan.outputs.targets }}
           WARN_ONLY: ${{ inputs.targets != 'nightly' }}
+      # Three kinds of reads run side by side. When another one saved first, this one takes that data and merges again.
+      # Test runs from other branches show the summary but save nothing.
       - if: ${{ !cancelled() && steps.plan.outputs.targets != '' }}
-        name: Merge with the saved data
+        name: Merge with the saved data and save
         run: |
-          set -o pipefail
-          # The slow lines are read beside the others, so another run may have saved in the meantime.
-          if git fetch -q --depth 1 origin data; then
-            cp data/started.json /tmp/started.json || true
-            git -C data reset -q --hard "$(git rev-parse FETCH_HEAD)"
-            node plan.ts "$ASKED" data --note /tmp/started.json
-          fi
-          node publish.ts out data | tee -a "$GITHUB_STEP_SUMMARY"
+          cp data/started.json /tmp/started.json || true
+          for try in 1 2 3 4 5 6; do
+            if git fetch -q --depth 1 origin data; then
+              git -C data reset -q --hard "$(git rev-parse FETCH_HEAD)"
+              node plan.ts "$ASKED" data --note /tmp/started.json
+            fi
+            result=0; node publish.ts out data > /tmp/summary.md || result=$?
+            [ "$SAVE" = true ] || break
+            git -C data add -A
+            git -C data -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -qm "Fares $(date -u '+%F %H:%M')" || break
+            if git -C data push -q origin HEAD:refs/heads/data; then saved=true; break; fi
+            sleep $((RANDOM % 10 + 3))
+          done
+          tee -a "$GITHUB_STEP_SUMMARY" < /tmp/summary.md
+          if [ "$SAVE" = true ] && [ "$saved" != true ]; then echo "Nothing was saved"; exit 1; fi
+          exit $result
         env:
           ASKED: '${{ inputs.targets }}'
+          SAVE: ${{ github.ref == 'refs/heads/main' }}
           WARN_ONLY: ${{ inputs.targets != 'nightly' }}
-      # Test runs from other branches show the summary but save nothing.
-      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.plan.outputs.targets != '' }}
-        name: Save
-        working-directory: data
-        run: |
-          git add -A
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Fares $(date -u '+%F %H:%M')" && git push origin HEAD:refs/heads/data
