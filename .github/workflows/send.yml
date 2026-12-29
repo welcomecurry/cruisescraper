@@ -1,0 +1,35 @@
+name: Send fares to the app
+
+# Runs after every scrape, even one where a line failed: the data branch only ever holds good reads.
+on:
+  workflow_run:
+    workflows: [Daily price scrape]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      all_months:
+        description: Send the whole price history, not only the last two months
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub say who is calling, so there is no key to store
+
+concurrency:
+  group: send
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { ref: data, path: data }
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - run: node send.ts data
+        env: { ALL_MONTHS: '${{ inputs.all_months }}' }

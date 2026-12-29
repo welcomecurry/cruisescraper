@@ -14,6 +14,7 @@ Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright in
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - `.github/workflows/scrape.yml` runs every line at 04:00 UTC and commits the result to the `data` branch.
+- `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
 - Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity and Holland America, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
 
 ## The `data` branch
