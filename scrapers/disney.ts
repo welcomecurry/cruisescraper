@@ -19,7 +19,7 @@ export function parseSailing(product: any, itinerary: any, s: any, site = ''): R
   return {
     code: s.sailingId, sailDate: s.sailDateFrom, returnDate: s.sailDateTo, nights: s.numberOfNights, ship: s.ship?.name,
     itinerary: product.productName, departurePort: / from (.+)$/.exec(product.productName ?? '')?.[1], departurePortCode: itinerary.portFrom,
-    region: s.destination, bookingUrl: `${HOST}${site}/cruises-destinations/list/`,
+    region: s.destination, ports: itinerary.portsOfCall ?? [], bookingUrl: `${HOST}${site}/cruises-destinations/list/`,
     fares: s.blockedFromBooking ? [] : rooms.flatMap(r => {
       const cabin = CABINS[String(r.stateroomType).split('-').at(-1)!], sum = r.price?.summary;
       return cabin && r.available && !r.accessible && sum?.total && sum.taxIncluded ? [{ cabin, price: sum.total / 2, currency: sum.currency }] : [];
