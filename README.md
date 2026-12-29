@@ -74,6 +74,10 @@ US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` 
 | Atlas | For a ship with promotions, the promotion comes off and taxes go on, as its pages do | Taxes, fees |
 | Four Seasons | Lowest suite, halved, because the site prices a whole suite. One type, so `SUITE` only | Breakfast. Lunch, dinner and drinks cost extra. Taxes are not mentioned, so `taxesIncluded` is `null` |
 
+## Days
+
+`schedule` holds the port of every day, with days at sea and the times in port, for US files only. It is there only where the line states the day or date itself, and only when every day adds up to the return date. Royal Caribbean and Celebrity (99.8% of sailings), Carnival (all) and Princess have it. Trips across the date line have none. A tour on land before the cruise has day 0 and below: day 1 is the sailing date.
+
 ## Names
 
 `lib/places.ts` gives regions and departure ports one name across lines. Add a port there when a site only gives the city.

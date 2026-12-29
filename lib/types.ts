@@ -3,6 +3,19 @@ import type { Market } from './markets.ts';
 export const CABINS = ['INTERIOR', 'OCEANVIEW', 'BALCONY', 'MINI_SUITE', 'SUITE'] as const;
 export type Cabin = (typeof CABINS)[number];
 
+/** One stop of the trip. A day with several ports has several, and so does a stay of several days. */
+export interface Stop {
+  /** 1 is the sailing date. A tour on land before the cruise has 0 and below. */
+  day: number;
+  /** Null is a day at sea. */
+  port: string | null;
+  /** "08:00", local time. Only where the line states it. */
+  arrive?: string;
+  depart?: string;
+  /** The ship sails past and nobody leaves it, as in a fjord. */
+  passing?: true;
+}
+
 /** What a scraper hands over: close to the source, not yet checked. */
 export interface RawFare {
   cabin: Cabin;
@@ -21,6 +34,8 @@ export interface RawSailing {
   departurePortCode?: string | null;
   region?: string | null;
   ports?: unknown[];
+  /** Only where the line itself states the day or date of each stop, days at sea included. Never worked out from the order of the ports. */
+  schedule?: Stop[];
   bookingUrl?: string | null;
   /** False when the site says this sailing's price leaves out taxes and fees. */
   taxesIncluded?: boolean;
@@ -50,6 +65,8 @@ export interface Sailing {
   sailDate: string;
   returnDate: string | null;
   ports: string[];
+  /** Every day of the trip. Left out when the line does not state it. */
+  schedule?: Stop[];
   bookingUrl: string | null;
   /** Only there when it is false: this sailing's prices leave out taxes and fees, whatever the file says. */
   taxesIncluded?: false;

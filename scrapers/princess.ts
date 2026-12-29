@@ -4,7 +4,7 @@
  */
 import { eachLimit, fetchText, UnexpectedResponseError } from '../lib/http.ts';
 import { isType, linkedData, locations } from '../lib/ld.ts';
-import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 const SITE = 'https://www.princess.com';
 
@@ -23,6 +23,20 @@ export function day(text: string): string | null {
   return m && month >= 1 ? `${m[3]}-${String(month).padStart(2, '0')}-${m[2]!.padStart(2, '0')}` : null;
 }
 
+/** "(07:00 AM - 03:00 PM)" on a stop, "(04:00 PM)" on the first and last day. */
+const hours = (text: string) => [...text.matchAll(/(\d{1,2}):(\d\d) ([AP])M/g)].map(m => `${String(Number(m[1]) % 12 + (m[3] === 'P' ? 12 : 0)).padStart(2, '0')}:${m[2]}`);
+
+/** Every stop has its date. */
+export function scheduleOf(stops: any[]): Stop[] {
+  const first = Date.parse(day(stops[0]?.description ?? '') ?? '');
+  return stops.map((s, i) => {
+    const said = s.description ?? '', [from, to] = hours(said);
+    const at = Math.round((Date.parse(day(said) ?? '') - first) / 86_400_000) + 1;
+    if (/^(at sea|international date ?line|cross)/i.test(s.name ?? '')) return { day: at, port: null };
+    return { day: at, port: s.name ?? null, ...(to ? { arrive: from, depart: to } : i === 0 ? { depart: from } : i === stops.length - 1 ? { arrive: from } : {}), ...(/scenic cruising/i.test(s.name ?? '') && { passing: true as const }) };
+  });
+}
+
 export function parsePage(html: string, code: string): RawSailing {
   const trip = linkedData(html).find(n => isType(n, 'TouristTrip') && n.offers !== undefined && String(n['@id']).includes(`voyageCode=${code}/`))
     ?? linkedData(html).find(n => isType(n, 'TouristTrip') && String(n['@id']).includes(`voyageCode=${code}/`));
@@ -34,7 +48,7 @@ export function parsePage(html: string, code: string): RawSailing {
   return {
     code, sailDate: days[0]!, returnDate: days.at(-1), ship: trip.subjectOf?.name, itinerary: String(trip.name).replace(/^\d+-Day /, ''),
     departurePort: names[0], region: linkedData(html).find(n => isType(n, 'WebPage'))?.about?.name,
-    ports: names.filter((n, i) => !/^at sea/i.test(n) && n !== names[i - 1]),
+    ports: names.filter((n, i) => !/^at sea/i.test(n) && n !== names[i - 1]), schedule: scheduleOf(stops),
     bookingUrl: `${SITE}/itinerary-details/?voyageCode=${code}`,
     fares: offers.flatMap(o => {
       const cabin = cabinFor(o.name ?? '');

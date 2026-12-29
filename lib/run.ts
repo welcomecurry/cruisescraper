@@ -25,6 +25,8 @@ export async function runScraper(
       log: m => log(`[${label}] ${m}`),
       add: raw => {
         const s = normalise(scraper.line, raw, today, currency);
+        // The app takes the days of a trip from the US file. The other countries' files would only repeat them.
+        if ('schedule' in s && market !== 'US') delete s.schedule;
         if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
         else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) {
           sailings.set(s.id, s);

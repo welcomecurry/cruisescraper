@@ -9,9 +9,9 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
+import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
-import type { Context, RawSailing, Scraper } from '../lib/types.ts';
+import type { Context, RawSailing, Sailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
 import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
@@ -356,4 +356,33 @@ test('Celebrity: river and Concierge rooms count, so the lowest price is not a d
   assert.deepEqual(seen([room('RIVER_VIEW', 3798.5), room('RIVER_INFINITE', 4924.5), room('BALCONY', 5698.5), room('DELUXE', 6698.5)]),
     [[['OCEANVIEW', 379850], ['BALCONY', 492450], ['SUITE', 669850]], undefined]);
   assert.deepEqual(seen([room('BALCONY', null), room('CONCIERGE', 2043), room('INTERIOR', null)]), [[['BALCONY', 204300]], ['INTERIOR']]);
+});
+
+test('the days of a trip: every day is there, with sea days, two ports in a day, and only when it adds up', () => {
+  const day = (number: number, ...ports: [string, string, string | null, string?, string?][]) =>
+    ({ number, ports: ports.map(([activity, name, region, arrivalTime, departureTime]) => ({ activity, arrivalTime, departureTime, port: { name, region } })) });
+  const trip = (days: any[], nights: number, returnDate?: string) =>
+    normalise('royal-caribbean', { code: 'X', sailDate: '2027-05-21', returnDate, nights, schedule: scheduleOf(days), fares: [] }, '2026-12-29') as Sailing;
+  const days = [day(1, ['EMBARK', 'Seattle', 'Washington', undefined, '16:00:00']), day(2, ['CRUISING', 'Cruising', null]),
+    day(3, ['CRUISING', 'Tracy Arm Fjord (Cruising)', 'Alaska', '06:30:00', '10:30:00'], ['DOCKED', 'Juneau', 'Alaska', '13:30:00', '22:00:00']), day(4, ['DEBARK', 'Seattle', 'Washington', '07:00:00'])];
+  assert.deepEqual(trip(days, 3).schedule, [
+    { day: 1, port: 'Seattle, Washington', depart: '16:00' }, { day: 2, port: null },
+    { day: 3, port: 'Tracy Arm Fjord, Alaska', arrive: '06:30', depart: '10:30', passing: true }, { day: 3, port: 'Juneau, Alaska', arrive: '13:30', depart: '22:00' },
+    { day: 4, port: 'Seattle, Washington', arrive: '07:00' },
+  ]);
+  assert.equal(trip(days, 2).schedule, undefined, 'a day too many, as across the date line');
+  assert.equal(trip([days[0], days[2], days[3]], 3).schedule, undefined, 'a day is missing');
+  // Two days on land first: the sailing date is the day of boarding.
+  const tour = [day(1, ['TOURING', 'Anchorage', 'Alaska']), day(2, ['TOURING', 'Denali', 'Alaska'], ['EMBARK', 'Seward', 'Alaska', undefined, '20:00:00']), day(3, ['DEBARK', 'Vancouver', null, '07:00:00'])];
+  assert.deepEqual(trip(tour, 2, '2027-05-22').schedule?.map(s => [s.day, s.port]), [[0, 'Anchorage, Alaska'], [1, 'Denali, Alaska'], [1, 'Seward, Alaska'], [2, 'Vancouver']]);
+});
+
+test('Carnival: the days of the itinerary, without its club meetups', () => {
+  const stop = (n: number, port: string, arrive: string | null, depart: string | null) =>
+    ({ date: `2027-02-2${n}T00:00:00+00:00`, port, arrive: arrive && `2027-02-2${n}T${arrive}:00+00:00`, depart: depart && `2027-02-2${n}T${depart}:00+00:00` });
+  const [raw] = carnival({ code: 'BHY', dur: 3, leadSailing: { schedule: [stop(2, 'Miami', null, '15:30'), stop(3, 'Fun Day At Sea', null, null), stop(3, 'Ship Meetups', null, null),
+    stop(4, 'Celebration Key™', '08:00', '16:00'), stop(5, 'Miami', '08:00', null)] }, sailings: [{ sailingId: 1, departureDate: '2027-04-05T00:00:00Z', arrivalDate: '2027-04-08T00:00:00Z' }] });
+  assert.deepEqual((normalise('carnival', raw!, '2026-12-29') as Sailing).schedule, [
+    { day: 1, port: 'Miami', depart: '15:30' }, { day: 2, port: null }, { day: 3, port: 'Celebration Key™', arrive: '08:00', depart: '16:00' }, { day: 4, port: 'Miami', arrive: '08:00' },
+  ]);
 });
