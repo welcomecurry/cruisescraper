@@ -185,14 +185,14 @@ async function checkSample(site: RoyalSite, sailings: RawSailing[], ctx: Context
  */
 export function taxToAdd(site: RoyalSite, d: any, unclear: boolean, same?: any): number | null {
   if (!unclear && d.includesTaxesAndFees !== false) return 0;
-  const tax = d.taxesAndFees?.amount;
-  if (typeof tax !== 'number' || !(tax > 0)) return null;
+  const stated = d.taxesAndFees?.amount;
+  const tax = typeof stated === 'number' && stated > 0 ? stated : null;
   if (!unclear) return tax;
   const rooms = (x: any) => lowest(site, (x?.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]));
   const theirs = rooms(same);
   const gaps = [...rooms(d)].flatMap(([cabin, price]) => theirs.has(cabin) ? [theirs.get(cabin)! - price] : []);
   const all = (gap: number) => gaps.length > 0 && gaps.every(g => Math.abs(g - gap) <= 3);
-  return all(0) ? 0 : all(tax) ? tax : null;
+  return all(0) ? 0 : tax !== null && all(tax) ? tax : null; // river cruises state no tax
 }
 
 /** Other countries' prices. One answer covers every date of a cruise, so most sailings need no request of their own. */
