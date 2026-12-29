@@ -116,6 +116,19 @@ async function readItinerary(page: Page, url: string, outOfTime: () => boolean):
 }
 
 export async function readViking(page: Page, ctx: Context) {
+  // The shared runner publishes partial reads. Discard all staged fares on a refusal,
+  // even when earlier itineraries already met the minimum sailing count.
+  const staged: RawSailing[] = [];
+  try {
+    await collectViking(page, ctx, staged);
+  } catch (error) {
+    if (!(error instanceof RefusedError)) staged.forEach(ctx.add);
+    throw error;
+  }
+  staged.forEach(ctx.add);
+}
+
+async function collectViking(page: Page, ctx: Context, staged: RawSailing[]) {
   let refused: RefusedError | undefined;
   page.on('response', response => {
     if (new URL(response.url()).origin === SITE && ['xhr', 'fetch'].includes(response.request().resourceType())
@@ -135,7 +148,7 @@ export async function readViking(page: Page, ctx: Context) {
       await visit(page, url);
       const sailings = await readItinerary(page, url, () => !!refused || ctx.outOfTime());
       if (refused) throw refused;
-      sailings.forEach(ctx.add);
+      staged.push(...sailings);
       ctx.coverage(++read, urls.length);
       misses = 0;
     } catch (error) {

@@ -60,13 +60,15 @@ test('Viking reads expanded cards through the shared runner and stops on refusal
   try {
     const page = await browser.newPage({ offline: true, serviceWorkers: 'block' });
     let refuse = false;
+    let second = '';
+    const blocked = SITE + path.replace('/mediterranean-odyssey/', '/second/') + 'pricing.html';
     const requests: string[] = [];
     await page.route('**/*', route => {
       const url = route.request().url();
       requests.push(url);
-      if (refuse) return route.fulfill({ status: 403, body: 'Denied' });
+      if (refuse || url === blocked) return route.fulfill({ status: 403, body: 'Denied' });
       if (url === SITE + '/oceans/sitemap.html') return route.fulfill({ contentType: 'text/html',
-        body: '<a href="' + path + 'index.html">Cruise</a>' });
+        body: '<a href="' + path + 'index.html">Cruise</a>' + second });
       if (url !== trip.url) return route.abort();
       return route.fulfill({ contentType: 'text/html', body: '<h1>Mediterranean Odyssey</h1>' +
         '<section class="river-cruises-table"><div>Barcelona to Venice</div>' +
@@ -83,11 +85,20 @@ test('Viking reads expanded cards through the shared runner and stops on refusal
     assert.equal(result.report.status, 'ok', JSON.stringify(result.report));
     assert.deepEqual(result.file.sailings[0]?.fares, [{ cabin: 'SUITE', amount: 1279900, currency: 'USD' }]);
     assert.equal(result.report.read, 1);
+    requests.length = 0;
+    second = '<a href="' + blocked.replace('pricing.html', 'index.html') + '">Second</a>';
+    const interrupted = await run();
+    assert.equal(interrupted.report.read, 1);
+    assert.equal(interrupted.report.status, 'failed');
+    assert.match(interrupted.report.message!, /403/);
+    assert.deepEqual(interrupted.file.sailings, []);
+    assert.deepEqual(requests, [SITE + '/oceans/sitemap.html', trip.url, blocked]);
+    requests.length = 0;
     refuse = true;
     const denied = await run();
     assert.equal(denied.report.status, 'failed');
     assert.match(denied.report.message!, /403/);
-    assert.deepEqual(requests, [SITE + '/oceans/sitemap.html', trip.url, SITE + '/oceans/sitemap.html']);
+    assert.deepEqual(requests, [SITE + '/oceans/sitemap.html']);
   } finally {
     await browser.close();
   }
