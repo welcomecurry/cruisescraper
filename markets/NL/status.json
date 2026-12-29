@@ -26,5 +26,19 @@
     "read": 3436,
     "message": null,
     "lastGoodAt": "2026-12-29T06:32:06.640Z"
+  },
+  "msc": {
+    "line": "msc",
+    "market": "NL",
+    "status": "ok",
+    "startedAt": "2026-12-29T07:06:35.110Z",
+    "finishedAt": "2026-12-29T07:14:13.585Z",
+    "sailings": 6673,
+    "fares": 24816,
+    "rejected": 0,
+    "expected": 6673,
+    "read": 6673,
+    "message": null,
+    "lastGoodAt": "2026-12-29T07:14:13.585Z"
   }
 }

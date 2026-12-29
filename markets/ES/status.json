@@ -12,5 +12,33 @@
     "read": 875,
     "message": null,
     "lastGoodAt": "2026-12-29T05:55:40.443Z"
+  },
+  "celebrity": {
+    "line": "celebrity",
+    "market": "ES",
+    "status": "partial",
+    "startedAt": "2026-12-29T06:44:54.157Z",
+    "finishedAt": "2026-12-29T06:45:35.737Z",
+    "sailings": 222,
+    "fares": 661,
+    "rejected": 0,
+    "expected": 750,
+    "read": 750,
+    "message": "www.celebritycruises.com/itinerary/api/v1/sailings refused the request (403)",
+    "lastGoodAt": null
+  },
+  "royal-caribbean": {
+    "line": "royal-caribbean",
+    "market": "ES",
+    "status": "ok",
+    "startedAt": "2026-12-29T06:47:23.034Z",
+    "finishedAt": "2026-12-29T06:52:33.600Z",
+    "sailings": 3251,
+    "fares": 12618,
+    "rejected": 0,
+    "expected": 3432,
+    "read": 3432,
+    "message": null,
+    "lastGoodAt": "2026-12-29T06:52:33.600Z"
   }
 }

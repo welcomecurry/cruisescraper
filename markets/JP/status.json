@@ -1,0 +1,30 @@
+{
+  "celebrity": {
+    "line": "celebrity",
+    "market": "JP",
+    "status": "failed",
+    "startedAt": "2026-12-29T06:45:35.811Z",
+    "finishedAt": "2026-12-29T06:45:35.857Z",
+    "sailings": 0,
+    "fares": 0,
+    "rejected": 0,
+    "expected": null,
+    "read": null,
+    "message": "www.celebritycruises.com/graph refused the request (403); only 0 sailings, expected at least 60",
+    "lastGoodAt": null
+  },
+  "royal-caribbean": {
+    "line": "royal-caribbean",
+    "market": "JP",
+    "status": "ok",
+    "startedAt": "2026-12-29T06:57:16.044Z",
+    "finishedAt": "2026-12-29T07:06:05.716Z",
+    "sailings": 3248,
+    "fares": 12594,
+    "rejected": 0,
+    "expected": 3428,
+    "read": 3428,
+    "message": null,
+    "lastGoodAt": "2026-12-29T07:06:05.716Z"
+  }
+}
