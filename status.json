@@ -171,29 +171,29 @@
     "line": "azamara",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T15:17:32.590Z",
-    "finishedAt": "2026-12-29T15:19:33.619Z",
+    "startedAt": "2026-12-29T15:47:15.980Z",
+    "finishedAt": "2026-12-29T15:49:13.552Z",
     "sailings": 527,
     "fares": 1788,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-29T15:19:33.619Z"
+    "lastGoodAt": "2026-12-29T15:49:13.552Z"
   },
   "cunard": {
     "line": "cunard",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-29T15:17:32.591Z",
-    "finishedAt": "2026-12-29T15:19:38.437Z",
-    "sailings": 524,
-    "fares": 1906,
+    "startedAt": "2026-12-29T15:47:15.922Z",
+    "finishedAt": "2026-12-29T15:49:18.726Z",
+    "sailings": 523,
+    "fares": 1902,
     "rejected": 0,
-    "expected": 524,
-    "read": 524,
+    "expected": 523,
+    "read": 523,
     "message": null,
-    "lastGoodAt": "2026-12-29T15:19:38.437Z"
+    "lastGoodAt": "2026-12-29T15:49:18.726Z"
   },
   "princess": {
     "line": "princess",
@@ -208,5 +208,19 @@
     "read": 1042,
     "message": null,
     "lastGoodAt": "2026-12-29T15:20:46.854Z"
+  },
+  "explora": {
+    "line": "explora",
+    "market": "US",
+    "status": "ok",
+    "startedAt": "2026-12-29T15:47:15.981Z",
+    "finishedAt": "2026-12-29T15:47:20.957Z",
+    "sailings": 784,
+    "fares": 784,
+    "rejected": 0,
+    "expected": 784,
+    "read": 784,
+    "message": null,
+    "lastGoodAt": "2026-12-29T15:47:20.957Z"
   }
 }
