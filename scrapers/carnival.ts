@@ -5,6 +5,8 @@ import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 const PAGE = 100;
 const CABINS: [string, Cabin][] = [['interior', 'INTERIOR'], ['oceanview', 'OCEANVIEW'], ['balcony', 'BALCONY'], ['suite', 'SUITE']];
 
+const itineraryKey = (it: any) => String(it.id ?? it.code);
+
 export function parseItinerary(it: any): RawSailing[] {
   return (it.sailings ?? []).map((s: any) => ({
     code: `${it.code}_${s.sailingId}`, sailDate: s.departureDate, returnDate: s.arrivalDate, nights: it.dur,
@@ -22,8 +24,9 @@ export default {
   line: 'carnival',
   minSailings: 700,
   async scrape(ctx) {
-    let page = 1, last = 1, read = 0, total: number | null = null;
-    do {
+    // The answer does not reliably say how many pages there are, so read until a page adds nothing new.
+    const seen = new Set<string>();
+    for (let page = 1; !ctx.outOfTime(); page++) {
       const params = new URLSearchParams({
         async: 'true', currency: 'USD', locality: '1', numAdults: '2',
         pageNumber: String(page), pageSize: String(PAGE), showBest: 'true', sort: 'FromPrice',
@@ -32,14 +35,14 @@ export default {
         headers: { Referer: 'https://www.carnival.com/cruise-search' },
       });
       const its: any[] = json?.results?.itineraries ?? [];
-      its.flatMap(parseItinerary).forEach(ctx.add);
-      read += its.length;
-      total = json?.totalResults ?? total;
-      last = json?.lastPage ?? 1;
-      ctx.log(`page ${page} of ${last}: ${read} itineraries, site says ${total ?? 'nothing'}`);
-      if (!its.length) break;
+      const fresh = its.filter(it => !seen.has(itineraryKey(it)));
+      for (const it of fresh) seen.add(itineraryKey(it));
+      fresh.flatMap(parseItinerary).forEach(ctx.add);
+      const total = json?.results?.totalResults ?? json?.totalResults;
+      ctx.log(`page ${page}: ${fresh.length} new of ${its.length} itineraries, ${seen.size} so far, site says ${total ?? 'nothing'}`);
+      if (!fresh.length || its.length < PAGE) return;
       await sleep(800);
-    } while (++page <= last && !ctx.outOfTime());
-    if (page <= last) ctx.coverage(page - 1, last);
+    }
+    throw new Error('ran out of time before the last page');
   },
 } satisfies Scraper;

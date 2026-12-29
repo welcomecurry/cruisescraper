@@ -10,7 +10,7 @@ import { publish } from '../lib/publish.ts';
 import { readCatalogue, roomFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
-import { parseItinerary as carnival } from '../scrapers/carnival.ts';
+import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
 import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
 import hal from '../scrapers/holland-america.ts';
@@ -100,6 +100,16 @@ test('Holland America pages until it has them all', async t => {
   });
   const { report } = await runScraper({ ...hal, minSailings: 100 }, { log() {} });
   assert.deepEqual([report.status, report.sailings, report.fares], ['ok', 120, 120]);
+});
+
+test('Carnival reads on until a page adds nothing new', async t => {
+  const all = Array.from({ length: 130 }, (_, i) => ({ id: `i${i}`, code: `C${i}`, sailings: [{ sailingId: i, departureDate: '2099-01-01', rooms: { interior: { price: 300 } } }] }));
+  t.mock.method(globalThis, 'fetch', async (u: string) => {
+    const page = Number(new URL(u).searchParams.get('pageNumber'));
+    return Response.json({ results: { itineraries: all.slice((page - 1) * 100, page * 100) } });
+  });
+  const { report } = await runScraper({ ...carnivalLine, minSailings: 100 }, { log() {} });
+  assert.deepEqual([report.status, report.sailings], ['ok', 130]);
 });
 
 test('each source is read into the shared shape', () => {

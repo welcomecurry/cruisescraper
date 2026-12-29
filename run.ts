@@ -16,5 +16,13 @@ mkdirSync('out', { recursive: true });
 writeFileSync(`out/${line}.json`, JSON.stringify(result));
 const { status, sailings, fares, message } = result.report;
 console.log(`[${line}] ${status}: ${sailings} sailings, ${fares} fares${message ? ` (${message})` : ''}`);
+// Shows in the log when a site stops filling in a field, and what one sailing looks like.
+const list = result.file.sailings;
+const fields = ['ship', 'itinerary', 'departurePort', 'region', 'nights', 'returnDate', 'bookingUrl'] as const;
+if (list.length) {
+  const filled = fields.map(f => `${f} ${Math.round((100 * list.filter(s => s[f] !== null).length) / list.length)}%`);
+  console.log(`[${line}] filled in: ${filled.join(', ')}, fares ${Math.round((100 * list.filter(s => s.fares.length).length) / list.length)}%`);
+  console.log(`[${line}] example: ${JSON.stringify(list[Math.floor(list.length / 2)])}`);
+}
 if (status !== 'ok') console.log(`::${status === 'failed' ? 'error' : 'warning'} title=${line}::${message}`);
 process.exit(status === 'failed' ? 1 : 0);
