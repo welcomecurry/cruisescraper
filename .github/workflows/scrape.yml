@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       line:
-        description: One line to run. Leave as all for every line.
+        description: One line to run. All leaves out msc, whose site refuses this scraper.
         type: choice
         default: all
         options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages]
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: ${{ inputs.line && inputs.line != 'all' && fromJSON(format('["{0}"]', inputs.line)) || fromJSON('["royal-caribbean","celebrity","ncl","carnival","holland-america","msc","virgin-voyages"]') }}
+        line: ${{ inputs.line && inputs.line != 'all' && fromJSON(format('["{0}"]', inputs.line)) || fromJSON('["royal-caribbean","celebrity","ncl","carnival","holland-america","virgin-voyages"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
