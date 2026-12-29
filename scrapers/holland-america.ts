@@ -25,7 +25,7 @@ export default {
       });
       const docs: any[] = json?.response?.docs ?? [];
       total = json?.response?.numFound ?? 0;
-      if (!read) ctx.log(`raw: ${JSON.stringify(docs.slice(0, 2).map(d => Object.fromEntries(Object.entries(d).filter(([k]) => !/^fare_|^excursion|^price_USD_(HCA|HAL|2ANNI|ANNI)|^price_(?!USD)|promo/i.test(k))))).slice(0, 9000)}`);
+      if (!read) ctx.log(`raw: ${JSON.stringify(docs.slice(0, 2).map(d => Object.fromEntries(Object.entries(d).filter(([k]) => !/_[A-Z]{3}_|_[A-Z]{3}$|xcursion|promo/.test(k))))).slice(0, 9000)}`);
       docs.map(parseDoc).forEach(ctx.add);
       read += docs.length;
       if (!docs.length) break;
