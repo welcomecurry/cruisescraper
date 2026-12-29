@@ -10,7 +10,7 @@ on:
         description: One line to run. All leaves out msc, whose site refuses this scraper.
         type: choice
         default: all
-        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages]
+        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, disney, msc, virgin-voyages]
 
 permissions:
   contents: write
@@ -23,4 +23,4 @@ jobs:
   us:
     uses: ./.github/workflows/read.yml
     with:
-      targets: ${{ inputs.line && inputs.line != 'all' && inputs.line || 'royal-caribbean celebrity ncl carnival holland-america virgin-voyages' }}
+      targets: ${{ inputs.line && inputs.line != 'all' && inputs.line || 'nightly' }}

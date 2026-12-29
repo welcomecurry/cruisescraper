@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
-import { marketOfTheNight, OTHER_MARKETS } from '../lib/markets.ts';
+import { OTHER_MARKETS } from '../lib/markets.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
+import { plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { readCatalogue, roomFares } from '../lib/royal-group.ts';
+import { agrees, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -17,6 +18,7 @@ import { site as celebrity } from '../scrapers/celebrity.ts';
 import { parseDoc } from '../scrapers/holland-america.ts';
 import hal from '../scrapers/holland-america.ts';
 import { parseHit } from '../scrapers/msc.ts';
+import { parseSailing as disney } from '../scrapers/disney.ts';
 import { isCruisetour, parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
 import { cabinType } from '../scrapers/virgin-voyages.ts';
 
@@ -134,8 +136,8 @@ test('Carnival reads on until a page adds nothing new', async t => {
 });
 
 test('each source is read into the shared shape', () => {
-  assert.deepEqual(roomFares(celebrity, [{ code: 'aqua', pricing: { amount: 900 } }, { code: 'SPA', pricing: { amount: 1 } }]),
-    [{ cabin: 'BALCONY', price: 900 }]);
+  assert.deepEqual(searchFares(celebrity, [{ stateroomClass: { id: 'AQUA' }, price: { value: 900, currency: { code: 'USD' } } }, { stateroomClass: { id: 'SPA' }, price: { value: 1 } }]),
+    [{ cabin: 'BALCONY', price: 900, currency: 'USD' }]);
   const [n] = ncl('GEM7TPA', { itineraryDetails: { title: 'T' }, pricingStateRooms: [
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'INSIDE', status: 'AVAILABLE', combinedPrice: 700, currencyCode: 'USD' },
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'BALCONY', status: 'SOLD_OUT', combinedPrice: 1 },
@@ -177,7 +179,7 @@ test('publishing: history only on change, failures keep good data', async () => 
   assert.equal(history('2026-12').length, 2, 'unchanged prices add nothing');
 
   publish(dir, await runScraper(scraper([raw({ fares: [{ cabin: 'INTERIOR', price: 450 }] }), b]), at('2027-01-01')));
-  assert.deepEqual(history('2027-01'), [['2027-01-01', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 45000]]);
+  assert.deepEqual(history('2027-01'), [['2027-01-01', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 45000, '04:00']]);
 
   const failed = publish(dir, await runScraper(scraper([]), at('2027-01-02')));
   assert.equal(latest().sailings.length, 2);
@@ -187,8 +189,10 @@ test('publishing: history only on change, failures keep good data', async () => 
   assert.equal(latest().sailings.length, 2, 'a partial read keeps sailings it did not reach');
 
   publish(dir, await runScraper(scraper([raw()]), at('2027-01-04')));
-  assert.deepEqual(history('2027-01').at(-1), ['2027-01-04', 'x:B2:2027-03-01', 'INTERIOR', 'USD', null]);
+  assert.deepEqual(history('2027-01').at(-1), ['2027-01-04', 'x:B2:2027-03-01', 'INTERIOR', 'USD', null, '04:00']);
   assert.ok(existsSync(join(dir, 'status.json')));
+  const checks = readFileSync(join(dir, 'checks/x/2027-01.ndjson'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.deepEqual(checks.map(c => [c[1], c[4]]), [['ok', 1], ['failed', 0], ['partial', 1], ['ok', 1]], 'every read is logged');
 });
 
 test('reading a different price starts history again, with no false price change', async () => {
@@ -197,7 +201,7 @@ test('reading a different price starts history again, with no false price change
   publish(dir, await runScraper(scraper([raw(), raw({ code: 'B2' })]), at('2026-12-29')));
   const lower = scraper([raw({ fares: [{ cabin: 'INTERIOR', price: 400 }] })], 'cut short');
   publish(dir, await runScraper({ ...lower, priceBasis: 'lowest' }, at('2026-12-30')));
-  assert.deepEqual(rows(), [['2026-12-30', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 40000]]);
+  assert.deepEqual(rows(), [['2026-12-30', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 40000, '04:00']]);
   const kept = JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings.find((s: { code: string }) => s.code === 'B2');
   assert.deepEqual(kept.fares, [], 'a sailing not read again has no price of the new kind');
 });
@@ -219,11 +223,6 @@ test('each country is read in its own currency, and a price in another currency 
   assert.equal((await runScraper(line, { market: 'GB', log() {} })).report.status, 'failed', 'a country the line does not read');
 });
 
-test('every other country gets its turn within eight nights', () => {
-  const nights = Array.from({ length: 8 }, (_, i) => marketOfTheNight(new Date(Date.UTC(2026, 11, 28 + i))));
-  assert.deepEqual([...nights].sort(), [...OTHER_MARKETS].sort());
-});
-
 test('a price without taxes is marked on the sailing', () => {
   const without = normalise('x', raw({ taxesIncluded: false }), TODAY), normal = normalise('x', raw(), TODAY);
   assert.ok('taxesIncluded' in without && without.taxesIncluded === false && !('taxesIncluded' in normal));
@@ -237,4 +236,46 @@ test('prices that all move at once are not saved', async () => {
   assert.deepEqual([wrong.status, wrong.lastGoodAt?.slice(0, 10)], ['failed', '2026-12-29']);
   assert.equal(JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings[0].fares[0].amount, 50000);
   assert.equal(publish(dir, await runScraper(many(450), at('2026-12-31'))).status, 'ok');
+});
+
+test('a line that failed rests until the nightly read', () => {
+  const lines = plan('between', { ncl: { status: 'failed' }, carnival: { status: 'partial' } });
+  assert.ok(!lines.includes('ncl') && lines.includes('carnival') && lines.includes('royal-caribbean'));
+  assert.ok(plan('nightly', { ncl: { status: 'failed' } }).includes('ncl'));
+  for (const m of OTHER_MARKETS) assert.ok(plan('countries').includes(`celebrity:${m}`));
+  assert.deepEqual(plan('ncl:CA  carnival'), ['ncl:CA', 'carnival']);
+});
+
+test('Disney: the price for two is halved, and rooms that are gone or special are left out', () => {
+  const room = (stateroomType: string, total: number, o = {}) =>
+    ({ stateroomType, available: true, accessible: false, price: { summary: { currency: 'USD', total, taxIncluded: true } }, ...o });
+  const s = disney({ productName: '3-Night Baja Cruise from San Diego' }, { portFrom: 'SAN' }, {
+    sailingId: 'DW2230', sailDateFrom: '2027-01-22', sailDateTo: '2027-01-25', numberOfNights: 3, ship: { name: 'Disney Wonder' },
+    travelParties: { 0: [room('DW-INSIDE', 1615.76), room('DW-SUITE', 5000, { available: false, price: {} }), room('DW-OUTSIDE', 1, { accessible: true })] },
+  });
+  assert.deepEqual([s.departurePort, s.fares], ['San Diego', [{ cabin: 'INTERIOR', price: 807.88, currency: 'USD' }]]);
+});
+
+test('Royal Caribbean: a price is compared with the same date, not the first one in the answer', () => {
+  const day = (sailDate: string, amount: number) => ({ sailDate, packageCode: 'P', rooms: [{ code: 'BALCONY', pricing: { amount } }] });
+  const answer = { sailings: [day('2027-01-22', 338.56), day('2027-04-30', 416.76)] };
+  const of = (sailDate: string, price: number) => raw({ code: 'P', sailDate, fares: [{ cabin: 'BALCONY', price }] });
+  assert.equal(agrees(celebrity, of('2027-04-30', 416.76), answer), true);
+  assert.equal(agrees(celebrity, of('2027-04-30', 338.56), answer), false);
+  assert.equal(agrees(celebrity, of('2027-06-01', 338.56), answer), null);
+});
+
+test('other countries: one answer prices every date of a cruise, each by its own date', async t => {
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return Response.json({ sailings: ['2099-01-01', '2099-02-01'].map((sailDate, i) => ({
+      sailDate, packageCode: 'P', includesTaxesAndFees: i === 0, rooms: [{ code: 'BALCONY', pricing: { amount: 100 * (i + 1) } }],
+    })) });
+  });
+  const got: RawSailing[] = [];
+  const ctx = { market: 'IT', log() {}, add: (s: RawSailing) => { got.push(s); }, outOfTime: () => false, coverage() {} } as Context;
+  await readItineraries({ ...celebrity, taxUnclear: [] }, ['2099-02-01', '2099-01-01'].map(sailDate => raw({ code: 'P', sailDate, fares: [] })), ctx);
+  assert.deepEqual(got.map(s => [s.sailDate, s.fares[0]!.price, s.taxesIncluded]), [['2099-01-01', 100, undefined], ['2099-02-01', 200, false]]);
+  assert.ok(requests <= 2);
 });

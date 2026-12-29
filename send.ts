@@ -79,6 +79,6 @@ if (import.meta.main) {
       failed = true;
     }
   }
-  await checkAlerts();
+  if (process.env.START_ALERTS !== 'false') await checkAlerts();
   if (failed) process.exit(1);
 }
