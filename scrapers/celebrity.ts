@@ -5,6 +5,8 @@ import type { Scraper } from '../lib/types.ts';
 export const site: RoyalSite = {
   host: 'www.celebritycruises.com',
   brand: 'C',
+  // Says taxes are left out in Italy, yet asks the same amounts as in Germany and France, where it says they are in.
+  taxUnclear: ['IT'],
   cabins: [
     ['INTERIOR', 'INTERIOR'], ['OUTSIDE', 'OCEANVIEW'], ['OCEANVIEW', 'OCEANVIEW'], ['BALCONY', 'BALCONY'],
     ['AQUA', 'BALCONY'], // AquaClass is a premium balcony
@@ -15,6 +17,6 @@ export const site: RoyalSite = {
 export default {
   line: 'celebrity', markets: OTHER_MARKETS,
   minSailings: market => market === 'US' ? 300 : 60, // Ireland is only offered some of the cruises
-  taxesIncluded: true,
+  taxesIncluded: market => market === 'IT' ? null : true,
   scrape: ctx => scrapeRoyalSite(site, ctx),
 } satisfies Scraper;

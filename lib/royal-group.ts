@@ -9,7 +9,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from './http.ts';
-import { MARKETS } from './markets.ts';
+import { MARKETS, type Market } from './markets.ts';
 import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
 
 export interface RoyalSite {
@@ -17,6 +17,8 @@ export interface RoyalSite {
   brand: string;
   /** Room code prefix to cabin type. */
   cabins: [string, Cabin][];
+  /** Countries where the site's own tax flag does not fit its prices. */
+  taxUnclear?: readonly Market[];
 }
 
 const PAGE = 100;
@@ -105,7 +107,7 @@ export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<vo
     });
     const detail = json?.sailings?.[0];
     if (detail) {
-      const taxesIncluded = detail.includesTaxesAndFees === false ? false : undefined;
+      const taxesIncluded = detail.includesTaxesAndFees === false && !site.taxUnclear?.includes(ctx.market) ? false : undefined;
       ctx.add({ ...sailing, returnDate: detail.endDate, taxesIncluded, fares: roomFares(site, detail.rooms ?? []) });
       if (++priced % 250 === 0) ctx.log(`${priced} sailings priced`);
     }
