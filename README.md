@@ -8,22 +8,26 @@ node publish.ts out data      # merge results into data/
 npm test && npm run typecheck
 ```
 
-Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright install chromium`.
+Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playwright install chromium`.
 
 ## How it works
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
-- `.github/workflows/scrape.yml` reads US fares at 04:00 UTC and commits them to the `data` branch.
-- `.github/workflows/countries.yml` does the same for other countries at 05:30 UTC. See "Countries".
+- Three workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
+  - `scrape.yml`, 04:00 UTC: US fares of every line, about 22 minutes.
+  - `check.yml`, every 4 hours in between: US fares of Carnival, Norwegian and Holland America, about 3 minutes. A miss is only a warning, and a line that failed rests until the nightly read.
+  - `countries.yml`, every second night at 05:30 UTC: other countries. See "Countries".
+- This schedule is what fits GitHub's free 2,000 minutes a month (estimate: 1,700, with `send.yml`). amo chose it over paying for hourly reads on 2026-12-29. The tests of pull requests use the same minutes.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
-- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity and Holland America, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
+- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America and Disney, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
 
 ## The `data` branch
 
 | File | Holds |
 |---|---|
 | `latest/<line>.json` | Current sailings and the cheapest fare per cabin type |
-| `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents]`, one row per change. `null` means no longer offered. Starts again when the line's `priceBasis` changes |
+| `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents, UTC time]`, one row per change. Rows before 2026-12-29 04:00 have no time. `null` means no longer offered. Starts again when the line's `priceBasis` changes |
+| `checks/<line>/<month>.ndjson` | `[when, status, sailings, fares, changes]`, one row per read: when unchanged prices were confirmed |
 | `status.json` | Last run, last good read and any problem, per line |
 | `markets/<country>/` | The same files for each country outside the US. The app does not read them yet |
 
@@ -42,10 +46,11 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 
 | Line | Countries | Notes |
 |---|---|---|
-| Royal Caribbean | US CA GB IE DE FR IT NL AU | One country besides the US per night, in turn. Ireland is offered only some cruises. Some Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
+| Royal Caribbean | US CA GB IE DE FR IT NL AU | One country besides the US every second night, in turn. Ireland is offered only some cruises. Some Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
 | Celebrity | US CA GB IE DE FR IT NL AU | As above. Its tax flag for Italy does not fit its prices, so it is `null` |
-| Norwegian | US CA GB DE FR IT AU | Every night. Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
-| Carnival | US AU | Every night. The UK site shows no prices, and Canada gets the US ones |
+| Norwegian | US CA GB DE FR IT AU | Every second night. Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
+| Carnival | US AU | Every second night. The UK site shows no prices, and Canada gets the US ones |
+| Disney | US GB DE | Every second night. The other EU addresses show US dollars. Canada and Australia show the US price converted |
 | Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
 
 Tips are not looked at yet, and countries may differ in whether they are included.
@@ -56,10 +61,10 @@ Tips are not looked at yet, and countries may differ in whether they are include
 
 ## Not running
 
-- `disney.ts` relies on getting past the site's bot protection, and `princess.ts` on cookies copied from a browser session. Neither is scheduled.
+- `princess.ts` relies on cookies copied from a browser session, and is not scheduled. Princess's pages answer "This request cannot be served" to an ordinary automated browser.
 - `msc.ts` works from the command line but is not scheduled: MSC's site answers 401 to it (checked 2026-12-29).
 - `virgin-voyages.ts` is tried daily but finds a maintenance page (2026-12-29). Until it works, its failure does not fail the run.
-- `viking.ts` is not one of the app's 10 lines. These three still use the old Buildpad code.
-- Cunard has no scraper. Its search page refused an ordinary automated browser on 2026-12-29, and Princess's loaded without any fares.
+- `viking.ts` is not one of the app's 10 lines. These two still use the old Buildpad code.
+- Cunard has no scraper. Its search page refused an ordinary automated browser on 2026-12-29, as did its UK, Australian and German ones.
 
 `server.js`, `src/`, `index.html` and `dist/` are the old Buildpad tracker. The scrapers no longer send data to it.

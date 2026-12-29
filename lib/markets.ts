@@ -14,5 +14,5 @@ export type Market = keyof typeof MARKETS;
 export const isMarket = (v: string): v is Market => Object.hasOwn(MARKETS, v);
 export const OTHER_MARKETS = (Object.keys(MARKETS) as Market[]).filter(m => m !== 'US');
 
-/** Lines priced one sailing at a time take 20 minutes per country, so they read one other country a night, in turn. */
-export const marketOfTheNight = (day: Date): Market => OTHER_MARKETS[Math.floor(day.getTime() / 86_400_000) % OTHER_MARKETS.length]!;
+/** Lines priced one sailing at a time take 20 minutes per country, so they read one other country every second night, in turn. */
+export const marketOfTheNight = (day: Date): Market => OTHER_MARKETS[Math.floor(day.getTime() / (2 * 86_400_000)) % OTHER_MARKETS.length]!;

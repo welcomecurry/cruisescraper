@@ -1,220 +1,86 @@
 /**
- * Disney Cruise Line scraper
- * Disney's search is Akamai-protected and blocks automated Chromium.
- * Uses real Chrome (must be installed on the runner) via Playwright.
- *
- * Endpoints (documented via DevTools 2026-10-02):
- *   POST /dcl-apps-productavail-vas/available-products/  → itineraries + sailing IDs
- *   POST /dcl-apps-productavail-vas/available-sailings/  → dates + per-cabin prices
- *
- * REQUIRES:
- *   - Google Chrome installed (GitHub Actions: browser-actions/setup-chrome)
- *   - npx playwright install chrome
- *
- * Disney cabin types: DD-INTERIOR, DD-OCEANVIEW, DD-VERANDAH, DD-CONCIERGE
- * Disney balcony = Verandah.
- *
- * Env: TRACKER_API_URL, TRACKER_API_SECRET
- * Run: npx tsx scrapers/disney.ts
+ * Disney: the search page opens in an ordinary browser. The page asks one service for itineraries and another for the
+ * dates and cabin prices of one itinerary. This opens the page, then asks the same two questions from inside it.
+ * Prices are for two people, taxes and fees included, and are halved here. Tips are extra.
  */
+import type { Page } from 'playwright';
+import { eachLimit, RefusedError, sleep, UnexpectedResponseError } from '../lib/http.ts';
+import { MARKETS, type Market } from '../lib/markets.ts';
+import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
-import { chromium } from 'playwright';
+const HOST = 'https://disneycruise.disney.go.com';
+/** Canada and Australia are left out: their pages show the US price converted, not a price of their own (2026-12-29). */
+const SITES: Partial<Record<Market, string>> = { US: '', GB: '/en-gb', DE: '/de-de' };
+/** "DW-VERANDAH": ship, then room type. */
+const CABINS: Record<string, Cabin> = { INSIDE: 'INTERIOR', OUTSIDE: 'OCEANVIEW', VERANDAH: 'BALCONY', SUITE: 'SUITE' };
 
-const API_URL    = process.env.TRACKER_API_URL!;
-const API_SECRET = process.env.TRACKER_API_SECRET!;
-
-const BASE          = 'https://disneycruise.disney.go.com';
-const PRODUCTS_URL  = `${BASE}/dcl-apps-productavail-vas/available-products/`;
-const SAILINGS_URL  = `${BASE}/dcl-apps-productavail-vas/available-sailings/`;
-const LIST_PAGE     = `${BASE}/cruises-destinations/list/`;
-const CRUISE_LINE_ID = 'disney';
-const MARKET         = 'en_US';
-const CURRENCY       = 'USD';
-
-const CABIN_MAP: Record<string, string> = {
-  'DD-INTERIOR':  'INTERIOR',
-  'DD-OCEANVIEW': 'OCEANVIEW',
-  'DD-VERANDAH':  'BALCONY',
-  'DD-CONCIERGE': 'SUITE',
-};
-
-function delay(ms: number) { return new Promise(r => setTimeout(r, ms)); }
-
-async function apiCall(fn: string, ...args: unknown[]) {
-  const body = fn === 'getStats' ? args : [API_SECRET, ...args];
-  const res = await fetch(`${API_URL}/_api/${fn}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`API /${fn} → ${res.status}`);
-  return (await res.json() as any).result;
+export function parseSailing(product: any, itinerary: any, s: any, site = ''): RawSailing {
+  const rooms: any[] = Object.values(s.travelParties ?? {}).flat();
+  return {
+    code: s.sailingId, sailDate: s.sailDateFrom, returnDate: s.sailDateTo, nights: s.numberOfNights, ship: s.ship?.name,
+    itinerary: product.productName, departurePort: / from (.+)$/.exec(product.productName ?? '')?.[1], departurePortCode: itinerary.portFrom,
+    region: s.destination, bookingUrl: `${HOST}${site}/cruises-destinations/list/`,
+    fares: s.blockedFromBooking ? [] : rooms.flatMap(r => {
+      const cabin = CABINS[String(r.stateroomType).split('-').at(-1)!], sum = r.price?.summary;
+      return cabin && r.available && !r.accessible && sum?.total && sum.taxIncluded ? [{ cabin, price: sum.total / 2, currency: sum.currency }] : [];
+    }),
+  };
 }
 
-const DCL_HEADERS = {
-  'content-type':                  'application/json',
-  'accept':                        'application/json, text/plain, */*',
-  'x-use-voyage-svc':              'true',
-  'x-disney-internal-is-cast':     'false',
-  'x-bypass-product-avail-svc':    'false',
-};
-
-const BASE_BODY = {
-  currency:   CURRENCY,
-  region:     'INTL',
-  storeId:    'DCL',
-  affiliations: [],
-  partyMix: [{
-    adultCount:    2,
-    childCount:    0,
-    nonAdultAges:  [],
-    accessible:    false,
-    partyMixId:    '0',
-  }],
-  includeAdvancedBookingPrices: true,
-  pageHistory:        false,
-  exploreMorePage:    1,
-  exploreMorePageHistory: false,
-  sorts: [{ criteria: 'RECOMMENDED', order: 'ASC', region: 'NC' }],
-};
-
-async function main() {
-  console.log(`[Disney] Starting — ${new Date().toISOString()}`);
-  const { run_id } = await apiCall('startScrapeRun', CRUISE_LINE_ID);
-
-  // Disney requires real Chrome to bypass Akamai
-  const browser = await chromium.launch({
-    headless: true,
-    channel:  'chrome', // requires Google Chrome installed
-    args:     ['--no-sandbox', '--disable-setuid-sandbox'],
-  });
-  const context = await browser.newContext({
-    userAgent:  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    locale:     'en-US',
-    timezoneId: 'America/New_York',
-  });
-  const page = await context.newPage();
-
-  let sailingsScraped = 0;
-  let pricesInserted  = 0;
-
-  try {
-    // Load the cruise list page first to establish session / cookies
-    await page.goto(LIST_PAGE, { waitUntil: 'networkidle', timeout: 30000 });
-    await delay(2000);
-
-    // Fetch all itineraries
-    let pageNum  = 1;
-    let totalPages = 1;
-    const itineraries: any[] = [];
-
-    do {
-      const body = { ...BASE_BODY, page: pageNum, filters: [] };
-      const resp = await page.evaluate(async ({ url, body, hdrs }: any) => {
-        const r = await fetch(url, { method: 'POST', headers: hdrs, body: JSON.stringify(body) });
-        return { status: r.status, json: await r.json() };
-      }, { url: PRODUCTS_URL, body, hdrs: DCL_HEADERS });
-
-      if (resp.status !== 200) throw new Error(`DCL products ${resp.status}`);
-
-      totalPages = resp.json.totalPages ?? 1;
-      for (const prod of resp.json.products ?? []) {
-        for (const itin of prod.itineraries ?? []) {
-          itineraries.push({
-            productId:   prod.productId,
-            productName: prod.productName,
-            itineraryId: itin.itineraryId,
-            ports:       itin.portsOfCall ?? [],
-          });
-        }
-      }
-
-      pageNum++;
-      if (pageNum <= totalPages) await delay(1000);
-    } while (pageNum <= totalPages);
-
-    console.log(`[Disney] ${itineraries.length} itineraries found`);
-
-    for (const itin of itineraries) {
-      const body = {
-        ...BASE_BODY,
-        filters:     [],
-        productId:   itin.productId,
-        itineraryId: itin.itineraryId,
-      };
-
-      const resp = await page.evaluate(async ({ url, body, hdrs }: any) => {
-        const r = await fetch(url, { method: 'POST', headers: hdrs, body: JSON.stringify(body) });
-        return { status: r.status, json: await r.json() };
-      }, { url: SAILINGS_URL, body, hdrs: DCL_HEADERS });
-
-      if (resp.status !== 200) {
-        console.warn(`[Disney] sailings ${resp.status} for ${itin.itineraryId}`);
-        continue;
-      }
-
-      for (const sailing of resp.json.sailings ?? []) {
-        const sailDate = sailing.sailDateFrom?.split('T')[0];
-        if (!sailDate) continue;
-
-        const sailingRecord = {
-          cruise_line_id:      CRUISE_LINE_ID,
-          sailing_code:        sailing.packageCode ?? `${itin.itineraryId}_${sailDate}`,
-          itinerary_name:      itin.productName ?? null,
-          departure_port:      itin.ports?.[0] ?? null,
-          departure_port_code: null,
-          destination_region:  null,
-          duration_nights:     null,
-          sail_date:           sailDate,
-          return_date:         sailing.sailDateTo?.split('T')[0] ?? null,
-          ports_of_call:       itin.ports,
-          booking_url: `https://disneycruise.disney.go.com/book/cruise-booking/?packageCode=${sailing.packageCode}`,
-        };
-
-        const sailing_id = await apiCall('upsertSailing', sailingRecord);
-        sailingsScraped++;
-
-        const parties: any[] = Object.values(sailing.travelParties ?? {}).flat();
-        const usedTypes = new Set<string>();
-
-        for (const tp of parties) {
-          const rawType   = tp.stateroomType ?? '';
-          const cabin_type = CABIN_MAP[rawType];
-          if (!cabin_type || !tp.available || !tp.price) continue;
-          if (usedTypes.has(cabin_type)) continue;
-          usedTypes.add(cabin_type);
-
-          const total = tp.price.summary?.total;
-          if (!total) continue;
-
-          // DCL price is total for party — convert to per person for 2 adults
-          const perPerson = parseFloat(total) / 2;
-
-          await apiCall('insertPriceSnapshot', {
-            sailing_id,
-            cabin_type,
-            price_per_person: perPerson,
-            currency_code:    CURRENCY,
-            market:           MARKET,
-            is_available:     true,
-          });
-          pricesInserted++;
-        }
-      }
-
-      await delay(500);
+/** Asks from inside the page, as the page itself does. */
+async function ask(page: Page, service: string, body: object): Promise<any> {
+  for (let attempt = 1; ; attempt++) {
+    const { status, text } = await page.evaluate(async ([url, data]) => {
+      const r = await fetch(url!, { method: 'POST', headers: { 'content-type': 'application/json' }, body: data! });
+      return { status: r.status, text: await r.text() };
+    }, [`/dcl-apps-productavail-vas/${service}/`, JSON.stringify(body)]);
+    if (status === 401 || status === 403) throw new RefusedError(`${service} refused the request (${status})`);
+    if (status === 200) {
+      try { return JSON.parse(text); } catch { throw new UnexpectedResponseError(`${service} did not answer with JSON`); }
     }
-
-    await browser.close();
-    await apiCall('completeScrapeRun', run_id, sailingsScraped, pricesInserted);
-    console.log(`[Disney] Done — ${sailingsScraped} sailings, ${pricesInserted} prices`);
-
-  } catch (err: any) {
-    await browser.close().catch(() => {});
-    console.error('[Disney] Error:', err.message);
-    await apiCall('failScrapeRun', run_id, err.message);
-    process.exit(1);
+    if (attempt === 3) throw new Error(`${service} answered ${status}`);
+    await sleep(3_000 * attempt);
   }
 }
 
-main();
+export default {
+  line: 'disney',
+  minSailings: 200,
+  markets: ['US', 'GB', 'DE'],
+  taxesIncluded: true,
+  async scrape(ctx) {
+    const site = SITES[ctx.market]!;
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      const asked = page.waitForRequest(r => r.url().includes('/available-products'), { timeout: 60_000 });
+      asked.catch(() => {}); // reported below, once we know what the page answered
+      const res = await page.goto(`${HOST}${site}/cruises-destinations/list/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      if (res && [401, 403].includes(res.status())) throw new RefusedError(`the page refused us (${res.status()})`);
+      // The page's own question, so ours follow any change on the site.
+      const base = (await asked).postDataJSON();
+      if (base.currency !== MARKETS[ctx.market].currency) throw new UnexpectedResponseError(`the page shows ${base.currency} prices`);
+
+      const itineraries: { product: any; itinerary: any }[] = [];
+      let total = 0;
+      for (let n = 1, pages = 1; n <= pages && !ctx.outOfTime(); n++) {
+        const json = await ask(page, 'available-products', { ...base, page: n });
+        pages = json.totalPages ?? 0;
+        total = json.totalAvailableCruises ?? 0;
+        for (const product of json.products ?? []) for (const itinerary of product.itineraries ?? []) itineraries.push({ product, itinerary });
+        await sleep(500);
+      }
+      ctx.log(`${itineraries.length} itineraries, ${total} sailings listed`);
+
+      let read = 0;
+      await eachLimit(itineraries, 2, 300, async ({ product, itinerary }) => {
+        const json = await ask(page, 'available-sailings', { ...base, productId: product.productId, itineraryId: itinerary.itineraryId });
+        for (const s of json.sailings ?? []) { ctx.add(parseSailing(product, itinerary, s, site)); read++; }
+      }, ctx.outOfTime);
+      ctx.coverage(read, total);
+    } finally {
+      await browser.close();
+    }
+  },
+} satisfies Scraper;

@@ -8,7 +8,7 @@ import { isMarket, type Market } from './lib/markets.ts';
 import { runScraper } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
-export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'msc', 'virgin-voyages'];
+export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages'];
 /**
  * Virgin's site shows a maintenance page. Keep trying it, without failing the run and sending an email every day.
  * Remove it from here once Virgin has saved fares, so that a later failure is reported.
@@ -41,7 +41,7 @@ async function run(line: string, market: Market): Promise<RunStatus> {
     console.log(`${label} filled in: ${filled.join(', ')}, fares ${Math.round((100 * list.filter(s => s.fares.length).length) / list.length)}%`);
     console.log(`${label} example: ${JSON.stringify(list[Math.floor(list.length / 2)])}`);
   }
-  if (status !== 'ok') console.log(`::${status === 'failed' && !MAY_FAIL.includes(line) ? 'error' : 'warning'} title=${line} ${market}::${message}`);
+  if (status !== 'ok') console.log(`::${status === 'failed' && !MAY_FAIL.includes(line) && process.env.WARN_ONLY !== 'true' ? 'error' : 'warning'} title=${line} ${market}::${message}`);
   return status;
 }
 
@@ -50,4 +50,4 @@ let failed = false;
 await Promise.all([...turns].map(async ([line, markets]) => {
   for (const market of markets) if ((await run(line, market)) === 'failed' && !MAY_FAIL.includes(line)) failed = true;
 }));
-process.exit(failed ? 1 : 0);
+process.exit(failed && process.env.WARN_ONLY !== 'true' ? 1 : 0);
