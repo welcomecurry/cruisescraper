@@ -86,6 +86,15 @@ export function agrees(site: RoyalSite, sailing: RawSailing, answer: any): boole
   return [...search].every(([cabin, price]) => Math.abs((page.get(cabin) ?? 0) - price) <= price * 0.01);
 }
 
+/**
+ * The page of one sailing. The site's own links have the cruise's name before the code, but the code alone opens the
+ * same page (3 of 3 checked on 2026-12-29). /cruises/<code> does not: it opens the general cruise search.
+ */
+export function bookingUrl(host: string, code: string, sailDate: string, market: Market): string {
+  const params = new URLSearchParams({ sailDate: sailDate.slice(0, 10), packageCode: code, country: MARKETS[market].iso3 });
+  return `https://${host}/itinerary/${encodeURIComponent(code)}?${params}`;
+}
+
 export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
   const session = randomUUID();
   const cruises = new Map<string, any>();
@@ -121,7 +130,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
       return [{
         code: it.code, sailDate: s.sailDate, nights: master.totalNights, ship: master.ship?.name,
         itinerary: it.name, departurePort: it.departurePort?.name, departurePortCode: it.departurePort?.code,
-        region: it.destination?.name ?? it.destination?.code, bookingUrl: `https://${site.host}/cruises/${it.code}`, fares: searchFares(site, s.stateroomClassPricing ?? []),
+        region: it.destination?.name ?? it.destination?.code, bookingUrl: bookingUrl(site.host, it.code, s.sailDate, ctx.market), fares: searchFares(site, s.stateroomClassPricing ?? []),
       }];
     });
   });

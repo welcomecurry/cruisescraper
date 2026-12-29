@@ -112,6 +112,7 @@ test('Royal Caribbean reads every page', async t => {
   const sailings = await readCatalogue({ ...celebrity }, ctx);
   assert.deepEqual(calls, [0, 100, 200]);
   assert.deepEqual([sailings.length, sailings[0]!.ship, covered], [230, 'Icon of the Seas', [230, 230]]);
+  assert.equal(sailings[0]!.bookingUrl, 'https://www.celebritycruises.com/itinerary/P0?sailDate=2027-03-01&packageCode=P0&country=USA');
 });
 
 test('Holland America pages until it has them all', async t => {
