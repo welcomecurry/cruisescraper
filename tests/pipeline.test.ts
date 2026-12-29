@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { publish } from '../lib/publish.ts';
-import { readCatalogue, roomFares } from '../lib/royal-group.ts';
+import { agree, readCatalogue, roomFares, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -90,6 +90,17 @@ test('Royal Caribbean reads every page', async t => {
   const sailings = await readCatalogue({ ...celebrity }, ctx);
   assert.deepEqual(calls, [0, 100, 200]);
   assert.deepEqual([sailings.length, sailings[0]!.ship, covered], [230, 'Icon of the Seas', [230, 230]]);
+});
+
+test('Royal search prices are only trusted when they match the sailing page', () => {
+  const a = searchFares(celebrity, [
+    { price: { value: 900, currency: { code: 'USD' } }, stateroomClass: { id: 'BALCONY' } },
+    { price: null, stateroomClass: { id: 'INTERIOR' } },
+  ]);
+  assert.deepEqual(a, [{ cabin: 'BALCONY', price: 900, currency: 'USD' }]);
+  assert.ok(agree(a, [{ cabin: 'BALCONY', price: 1200 }, { cabin: 'BALCONY', price: 901 }]));
+  assert.ok(!agree(a, [{ cabin: 'BALCONY', price: 1100 }]));
+  assert.ok(!agree(a, [{ cabin: 'SUITE', price: 900 }]), 'nothing in common is not agreement');
 });
 
 test('Holland America pages until it has them all', async t => {
