@@ -40,7 +40,7 @@ jobs:
         run: node send.ts data
         env:
           ALL_MONTHS: ${{ inputs.all_months }}
-          # People get at most one alert email a night, so only the nightly read starts them.
-          START_ALERTS: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Daily price scrape' }}
+          # Everyone's alerts start after the nightly read. The reads during the day tell only people with Premium.
+          START_ALERTS: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Daily price scrape') && 'all' || github.event.workflow_run.name == 'Price check' && 'premium' || 'none' }}
           # The other countries only change when they were read.
           COUNTRIES: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Other countries' }}
