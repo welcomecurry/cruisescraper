@@ -30,6 +30,7 @@ export const COUNTRIES: Record<string, Market[]> = {
   'holland-america': HAL_GROUP_MARKETS.filter(m => m !== 'US'),
   seabourn: HAL_GROUP_MARKETS.filter(m => m !== 'US'),
   crystal: ['CA', 'GB', 'AU', ...EURO],
+  explora: ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'NL', 'AU', 'AT', 'ES', 'BR', 'BE', 'NZ'],
   'virgin-voyages': ['CA', 'GB', 'AU', 'NZ', ...EURO],
 };
 /** Lines with one price in euros. All their euro countries share a night, because one read is enough for them. */
