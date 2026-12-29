@@ -91,6 +91,6 @@ test('Crystal: US prices of rooms on sale for two, at the price its page shows n
 test('lines not approved for the site yet are saved but not sent', () => {
   const dir = mkdtempSync(join(tmpdir(), 'send-'));
   mkdirSync(join(dir, 'latest'));
-  for (const line of ['disney', 'oceania', 'crystal']) writeFileSync(join(dir, 'latest', `${line}.json`), '{}');
+  for (const line of ['disney', 'viking', 'crystal']) writeFileSync(join(dir, 'latest', `${line}.json`), '{}');
   assert.deepEqual(toSend(dir).map(i => i.line), ['crystal', 'disney']);
 });
