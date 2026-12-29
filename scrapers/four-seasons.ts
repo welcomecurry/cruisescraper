@@ -17,6 +17,7 @@ export function parseVoyage(voyage: any): RawSailing[] {
     ports: (voyage.sailActivities ?? []).filter((p: string) => !/^at sea/i.test(p)),
     bookingUrl: `${SITE}/voyages/${voyage.slug}?id=${i.voyageId}`,
     fares: i.price > 0 && !i.waitList ? [{ cabin: 'SUITE', price: i.price / 2, currency: i.currency }] : [],
+    soldOut: i.waitList ? ['SUITE'] : [],
   }));
 }
 

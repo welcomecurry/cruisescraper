@@ -332,3 +332,19 @@ test('a spare scheduled start does nothing, and a late or missing one does not c
   assert.ok(due('between', { between: at('09:20').toISOString() }, at('12:37')));
   assert.ok(!due('between', { between: at('12:08').toISOString() }, at('13:07')));
 });
+
+test('sold out: only cabins the ship sells on another date, never one with a fare, and all of them for a whole cruise', async () => {
+  const day = (code: string, sailDate: string, cabins: string[], soldOut?: any): any => ({
+    code, sailDate, nights: 7, ship: 'Ship', itinerary: 'Trip', departurePort: 'Miami', ports: [], bookingUrl: 'https://www.example.com/x',
+    fares: cabins.map(cabin => ({ cabin, price: 500, currency: 'USD' })), soldOut,
+  });
+  const { file } = await runScraper({
+    line: 'carnival', minSailings: 1, async scrape(ctx) {
+      ctx.add(day('A', '2027-01-03', ['INTERIOR', 'BALCONY']));
+      ctx.add(day('B', '2027-01-10', ['INTERIOR'], ['INTERIOR', 'BALCONY', 'SUITE']));
+      ctx.add(day('C', '2027-01-17', [], 'all'));
+    },
+  }, { now: () => new Date('2026-12-29T00:00:00Z'), log: () => {} });
+  assert.deepEqual(file.sailings.map(s => s.soldOut), [undefined, ['BALCONY'], ['INTERIOR', 'BALCONY']]);
+  assert.ok(!('soldOut' in file.sailings[0]!));
+});

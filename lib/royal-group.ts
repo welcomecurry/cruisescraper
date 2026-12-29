@@ -59,6 +59,10 @@ const cabinOf = (site: RoyalSite, code: unknown) => {
   return site.cabins.find(([prefix]) => name.startsWith(prefix))?.[1];
 };
 
+/** The search lists a room type without a price when it is gone. The itinerary service then leaves it out. */
+export const searchSoldOut = (site: RoyalSite, classes: any[]): Cabin[] =>
+  classes.flatMap(c => c?.price === null ? cabinOf(site, c.stateroomClass?.id) ?? [] : []);
+
 export function searchFares(site: RoyalSite, classes: any[]): RawFare[] {
   return classes.flatMap(c => {
     const cabin = cabinOf(site, c?.stateroomClass?.id);
@@ -149,6 +153,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
         code: it.code, sailDate: s.sailDate, nights: master.totalNights, ship: master.ship?.name,
         itinerary: it.name, departurePort: it.departurePort?.name, departurePortCode: it.departurePort?.code,
         ports: portsOfCall(it.days), region: it.destination?.name ?? it.destination?.code, bookingUrl: bookingUrl(site.host, it.code, s.sailDate, ctx.market), fares: searchFares(site, s.stateroomClassPricing ?? []),
+        ...(ctx.market === 'US' && { soldOut: searchSoldOut(site, s.stateroomClassPricing ?? []) }),
       }];
     });
   });

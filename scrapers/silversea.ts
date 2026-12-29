@@ -29,6 +29,8 @@ export function parseHit(hit: any, prices: any): RawSailing {
     departurePortCode: hit.departurePort?.cityCode, region: hit.destinationNames?.en?.[0], ports: hit.portNames?.en ?? [],
     bookingUrl: hit.content?.url?.en ? SITE + hit.content.url.en : null,
     fares: parseFares(prices),
+    soldOut: hit.available === false ? 'all' : (prices?.suitePrices ?? []).flatMap((s: any) =>
+      s.prices.length && s.prices.every((p: any) => p.price.type === 'waitlist') ? [CABINS[s.suiteCategory] ?? 'SUITE'] : []),
   };
 }
 

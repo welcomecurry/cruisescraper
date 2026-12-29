@@ -42,6 +42,7 @@ export function parseHit(hit: any, suites: any[]): RawSailing {
     bookingUrl: `${SITE}/cruises/${hit.slug}`, 
     // On the waiting list the page sells nothing, even where a room still counts as free.
     fares: hit.isOnWaitList ? [] : parseSuites(suites),
+    soldOut: suites.flatMap(s => hit.isOnWaitList || s.availability === 0 ? cabinFor(s.category ?? '') ?? [] : []),
   };
 }
 

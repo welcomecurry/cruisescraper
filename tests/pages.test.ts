@@ -20,9 +20,11 @@ test('Azamara: a price per room type on sale, and only cruises that have not lef
     additionalProperty: [{ name: 'Ship', value: 'Azamara Pursuit' }], itinerary: { itemListElement: [{ item: { name: 'Cape Town, South Africa' } }, { item: { name: 'Lome, Togo' } }] },
   }) + rooms + '<p>All taxes, fees &amp; local charges included.</p>';
   const room = (name: string, price: string) => `<div class="features-header"><h3>${name}</h3>${price}</div>`;
+  const gone = '<div class="card stateroom-card big-lift"><div class="card-headline ">Veranda\n Stateroom\n</div><p class="price">Sold Out</p></div>';
   const price = (n: number) => `<span class="price" data-price="${n}" data-currency="USD">`;
-  const s = saved('azamara', azamara.parsePage(page(room('Club Interior', price(4799)) + room('Club Veranda', 'Sold Out') + room('Club Ocean Suite', price(12999))), 'https://www.azamara.com/cruises/x'));
+  const s = saved('azamara', azamara.parsePage(page(room('Club Interior', price(4799)) + room('Club Veranda', '') + gone + room('Club Ocean Suite', price(12999))), 'https://www.azamara.com/cruises/x'));
   assert.deepEqual(fares(s), [['INTERIOR', 479900], ['SUITE', 1299900]]);
+  assert.deepEqual(s.soldOut, ['BALCONY']);
   assert.deepEqual([s.itinerary, s.ship, s.nights], ['West Africa Cruise: Lome & Praia', 'Azamara Pursuit', 15]);
   const map = ['https://www.azamara.com/cruises/pr290204-015-lome', 'https://www.azamara.com/cruises/pr260204-015-lome', 'https://www.azamara.com/gb/cruises/pr290204-015-lome'];
   assert.deepEqual([azamara.cruisePages(map, 'US', '2026-12-29'), azamara.cruisePages(map, 'GB', '2026-12-29')], [[map[0]], [map[2]]]);
@@ -37,6 +39,7 @@ test('Cunard: no single cabins, forced flights or zero prices, and taxes go on w
     departurePortName: 'Southampton', arrivalTimeAtPortIds: ['1#@#SOU', '2#@#LEH', '3#@#SOU'] };
   const s = saved('cunard', cunard.parseVoyage(hit, data, 'en_US', new Map([['SOU', 'Southampton, England'], ['LEH', 'Le Havre, France']])));
   assert.deepEqual(fares(s), [['INTERIOR', 120000], ['SUITE', 900000]]);
+  assert.deepEqual(s.soldOut, ['BALCONY']);
   assert.deepEqual([s.ship, s.itinerary, s.bookingUrl], ['Queen Anne', 'Western Europe', 'https://www.cunard.com/en-us/find-a-cruise/I7/H702']);
   assert.equal(cunard.parsePrices({ ...data, taxAndFeesCombined: false })[0]!.price, 1300);
   assert.deepEqual(cunard.parseVoyage(hit, undefined, 'en_US', new Map()).fares, []);

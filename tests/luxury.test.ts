@@ -25,6 +25,8 @@ test('Seabourn: the public price of each suite type, and no fare for a missing o
   const s = saved('seabourn', parseDoc(doc));
   assert.deepEqual(fares(s), [['OCEANVIEW', 799900], ['BALCONY', 1099900], ['SUITE', 1599900]]);
   assert.equal(s.ship, 'Seabourn Quest');
+  assert.equal(s.soldOut, undefined);
+  assert.deepEqual(saved('seabourn', parseDoc({ ...doc, price_USD_OV_anonymous_d: 0 })).soldOut, ['OCEANVIEW']);
   assert.equal(s.bookingUrl, 'https://www.seabourn.com/en/us/find-a-cruise/e9n14j/6937');
   assert.deepEqual(saved('seabourn', parseDoc({ ...doc, soldOut: true })).fares, []);
   assert.equal(saved('seabourn', parseDoc({ ...doc, taxesAndFeesCombined_USD_anonymous: false })).taxesIncluded, false);

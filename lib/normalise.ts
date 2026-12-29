@@ -1,6 +1,6 @@
 /** Turns a raw sailing into a checked one, or says why it was rejected. */
 import { portFor, regionFor, regionOfPorts } from './places.ts';
-import { CABINS, type Fare, type RawSailing, type Sailing } from './types.ts';
+import { CABINS, type Cabin, type Fare, type RawSailing, type Sailing } from './types.ts';
 
 const DAY = 86_400_000;
 
@@ -21,6 +21,27 @@ export function toMinor(value: unknown): number | null {
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().replace(/\s+/g, ' ') : null);
+
+const soldOut = (cabins: readonly Cabin[] | undefined, fares: { has(cabin: string): boolean }): { soldOut?: Cabin[] } => {
+  const gone = CABINS.filter(c => cabins?.includes(c) && !fares.has(c));
+  return gone.length ? { soldOut: gone } : {};
+};
+
+/**
+ * Sold-out cabins, only of types that the ship sells on another date: some sites also list types a ship does not have.
+ * A cruise that is sold out as a whole gets all of them.
+ */
+export function checkSoldOut(sailings: Sailing[], whole: ReadonlySet<string>): void {
+  const sells = new Map<string | null, Set<Cabin>>();
+  for (const s of sailings) for (const f of s.fares) sells.set(s.ship, (sells.get(s.ship) ?? new Set()).add(f.cabin));
+  for (const s of sailings) {
+    const has = [...(sells.get(s.ship) ?? [])];
+    const said = whole.has(s.id) ? has : s.soldOut;
+    delete s.soldOut;
+    const kept = soldOut(said?.filter(c => has.includes(c)), new Set(s.fares.map(f => f.cabin)));
+    if (kept.soldOut) s.soldOut = kept.soldOut;
+  }
+}
 
 export function normalise(line: string, raw: RawSailing, today: string, expected = 'USD'): Sailing | { rejected: string } {
   const code = text(raw.code);
@@ -63,6 +84,7 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
     ports,
     ...(raw.taxesIncluded === false && { taxesIncluded: false as const }),
     bookingUrl: /^https:\/\//.test(raw.bookingUrl ?? '') ? raw.bookingUrl! : null,
+    ...soldOut(raw.soldOut === 'all' ? [] : raw.soldOut, best),
     fares: CABINS.flatMap(c => best.get(c) ?? []),
   };
 }

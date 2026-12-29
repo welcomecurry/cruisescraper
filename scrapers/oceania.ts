@@ -22,13 +22,17 @@ export function cabinFor(name: string): Cabin | null {
 
 const text = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim();
 
+const rowsOf = (html: string) => html.split('<tr class="category-row">').slice(1);
+const cell = (row: string, name: string) => text(row.match(new RegExp(`<td class="${name}[^"]*"[^>]*>([\\s\\S]*?)</td>`))?.[1]);
+const cabinOf = (row: string) => cabinFor(text(row.match(/<span class="cat-name">([\s\S]*?)<\/span>/)?.[1]));
+
 /** Only what is "Available". The other categories say "Wait List" or "Sold Out". */
-export const parseTable = (html: string): RawFare[] => html.split('<tr class="category-row">').slice(1).flatMap(row => {
-  const cell = (name: string) => text(row.match(new RegExp(`<td class="${name}[^"]*"[^>]*>([\\s\\S]*?)</td>`))?.[1]);
-  const cabin = cabinFor(text(row.match(/<span class="cat-name">([\s\S]*?)<\/span>/)?.[1]));
-  const price = cell('fare-fare2').match(/^\$([\d,]+)$/)?.[1];
-  return cabin && price && /^(available|limited)/i.test(cell('fare-availabilty')) ? [{ cabin, price: price.replaceAll(',', ''), currency: 'USD' }] : [];
+export const parseTable = (html: string): RawFare[] => rowsOf(html).flatMap(row => {
+  const cabin = cabinOf(row), price = cell(row, 'fare-fare2').match(/^\$([\d,]+)$/)?.[1];
+  return cabin && price && /^(available|limited)/i.test(cell(row, 'fare-availabilty')) ? [{ cabin, price: price.replaceAll(',', ''), currency: 'USD' }] : [];
 });
+export const goneCategories = (html: string): Cabin[] =>
+  rowsOf(html).flatMap(row => /^(wait ?list|sold ?out)/i.test(cell(row, 'fare-availabilty')) ? cabinOf(row) ?? [] : []);
 
 const REGIONS: Record<string, string> = {
   southamerica: 'South America', mediterranean: 'Mediterranean', panamacanal: 'Panama Canal', asia: 'Asia', caribbean: 'Caribbean', alaska: 'Alaska', africa: 'Africa',
@@ -43,7 +47,7 @@ export function parseCruise(hit: any, html: string): RawSailing {
   return {
     code: hit.id, sailDate: day(hit.embarkDate), returnDate: day(hit.debarkDate), nights: hit.duration, ship: hit.shipName, itinerary: title(hit.voyageName),
     departurePort: ports[0] ?? hit.embarkPortName, ports: ports.filter((p, i) => p !== ports[i - 1]), region: REGIONS[hit.primaryRegion] ?? hit.primaryRegion,
-    bookingUrl: `${SITE}/cruises/${hit.id}`, fares: parseTable(html),
+    bookingUrl: `${SITE}/cruises/${hit.id}`, fares: parseTable(html), soldOut: goneCategories(html),
   };
 }
 

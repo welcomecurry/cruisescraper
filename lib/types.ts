@@ -24,6 +24,8 @@ export interface RawSailing {
   bookingUrl?: string | null;
   /** False when the site says this sailing's price leaves out taxes and fees. */
   taxesIncluded?: boolean;
+  /** Cabin types the site says it has no room of to sell now. 'all' when it only says that the whole cruise is sold out. */
+  soldOut?: Cabin[] | 'all';
   fares: RawFare[];
 }
 
@@ -51,6 +53,8 @@ export interface Sailing {
   bookingUrl: string | null;
   /** Only there when it is false: this sailing's prices leave out taxes and fees, whatever the file says. */
   taxesIncluded?: false;
+  /** Cabin types the line's own data calls sold out, unavailable or wait list only. Never one with a fare. Left out when empty. */
+  soldOut?: Cabin[];
   fares: Fare[];
 }
 export interface LineFile {

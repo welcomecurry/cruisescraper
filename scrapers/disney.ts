@@ -31,6 +31,11 @@ export function parseSailing(product: any, itinerary: any, s: any, site = ''): R
       const cabin = CABINS[String(r.stateroomType).split('-').at(-1)!], sum = r.price?.summary;
       return cabin && r.available && !r.accessible && sum?.total && sum.taxIncluded ? [{ cabin, price: sum.total / 2, currency: sum.currency }] : [];
     }),
+    // An accessible room that is free is still no room for most people, so it does not count either way.
+    soldOut: s.blockedFromBooking ? 'all' : rooms.flatMap(r => {
+      const cabin = CABINS[String(r.stateroomType).split('-').at(-1)!];
+      return cabin && r.available === false && !r.accessible ? [cabin] : [];
+    }),
   };
 }
 
