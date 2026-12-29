@@ -2,6 +2,12 @@ import { MARKETS, type Market } from './markets.ts';
 import { checkSoldOut, normalise } from './normalise.ts';
 import { CABINS, SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
 
+/** The country whose file names a line's cruises in the app. MSC's US site refuses, so Canada's stands in. */
+const LEADS = (line: string): Market => line === 'msc' ? 'CA' : 'US';
+
+/** The site told us to stop, so its other countries wait for their next turn. */
+export const refused = ({ status, message }: RunReport) => status !== 'ok' && /refused|asked us to wait/i.test(message ?? '');
+
 /** Runs one scraper. Never throws: a failure is part of the report. */
 export async function runScraper(
   scraper: Scraper,
@@ -26,7 +32,7 @@ export async function runScraper(
       add: raw => {
         const s = normalise(scraper.line, raw, today, currency);
         // The app takes the days of a trip from the US file. The other countries' files would only repeat them.
-        if ('schedule' in s && market !== 'US') delete s.schedule;
+        if ('schedule' in s && market !== LEADS(scraper.line)) delete s.schedule;
         if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
         else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) {
           sailings.set(s.id, s);

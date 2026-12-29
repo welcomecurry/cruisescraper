@@ -8,7 +8,7 @@
 import type { Response } from 'playwright';
 import { RefusedError, sleep, UnexpectedResponseError } from '../lib/http.ts';
 import type { Market } from '../lib/markets.ts';
-import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 /** Sites that open in an ordinary browser and show prices (2026-12-29). */
 const SITES: Partial<Record<Market, string>> = {
@@ -22,6 +22,10 @@ const AREAS: Record<string, string> = {
 };
 const PER_PAGE = 8;
 
+/** The search answers with one entry per day, days at sea included. A list of another length than the trip is not used. */
+export const scheduleOf = (itinerary: any, nights: number): Stop[] => itinerary.days?.length !== nights + 1 ? []
+  : itinerary.days.map((d: any, i: number) => ({ day: i + 1, port: d.portCode === 'SEADAY' ? null : d.name }));
+
 /** One sailing. `fullPrice` is per person with port taxes. The hotel service charge, MSC's tips, is extra, as on other lines. */
 export function parseCruise(host: string, itinerary: any, cruise: any): RawSailing {
   const port = (code: string) => (itinerary.days ?? []).find((d: any) => d.portCode === code)?.name;
@@ -30,7 +34,7 @@ export function parseCruise(host: string, itinerary: any, cruise: any): RawSaili
   return {
     code: cruise.cruiseId, sailDate: cruise.departureDate, nights: cruise.numberOfNights, ship: itinerary.shipName,
     itinerary: itinerary.itineraryName || [`${cruise.numberOfNights}-Night`, area, 'Cruise', from && `from ${from.replace(/\s*[(,].*/, '')}`].filter(Boolean).join(' '),
-    departurePort: from, departurePortCode: itinerary.embkPort, region: area, ports: stops, bookingUrl: bookingUrl(host, cruise.cruiseId, cruise.departureDate),
+    departurePort: from, departurePortCode: itinerary.embkPort, region: area, ports: stops, schedule: scheduleOf(itinerary, Number(cruise.numberOfNights)), bookingUrl: bookingUrl(host, cruise.cruiseId, cruise.departureDate),
     fares: (cruise.prices ?? []).flatMap((p: any) => {
       const cabin = CABINS[p.cabinType];
       return cabin && !p.hasHotel && !p.hasFlight ? [{ cabin, price: p.fullPrice }] : [];
