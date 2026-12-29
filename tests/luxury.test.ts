@@ -86,9 +86,9 @@ test('Crystal: US prices of rooms on sale for two, at the price its page shows n
   assert.throws(() => readSuites('<html>maintenance</html>'));
 });
 
-test('lines the app does not know yet are saved but not sent', () => {
+test('lines not approved for the site yet are saved but not sent', () => {
   const dir = mkdtempSync(join(tmpdir(), 'send-'));
   mkdirSync(join(dir, 'latest'));
-  for (const line of ['disney', 'seabourn', 'crystal']) writeFileSync(join(dir, 'latest', `${line}.json`), '{}');
-  assert.deepEqual(toSend(dir).map(i => i.line), ['disney']);
+  for (const line of ['disney', 'cunard', 'crystal']) writeFileSync(join(dir, 'latest', `${line}.json`), '{}');
+  assert.deepEqual(toSend(dir).map(i => i.line), ['crystal', 'disney']);
 });
