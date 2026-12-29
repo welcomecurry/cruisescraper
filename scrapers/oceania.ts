@@ -3,7 +3,7 @@
  * The finder's own price can belong to a category with a waiting list only, so it is not used.
  */
 import { fetchJson, fetchText, sleep, UnexpectedResponseError } from '../lib/http.ts';
-import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawFare, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 const SITE = 'https://www.oceaniacruises.com';
 /** Its robots.txt asks for 10 seconds between requests, so a full read takes an hour and a half. */
@@ -40,6 +40,23 @@ const REGIONS: Record<string, string> = {
 const day = (text: string) => new Date(`${text} UTC`).toISOString().slice(0, 10);
 const title = (name: string) => name.toLowerCase().replace(/(^|[\s:(/-])(?!(?:and|of|the|to|in|with|for|at)\b)(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
 
+/** "8 AM", "6:30 PM" or "Embark 1 PM" to "08:00". */
+export function clock(words: string): string | undefined {
+  const m = words.match(/(\d{1,2})(?::(\d\d))? ?([AP])M/i);
+  return m ? `${String(Number(m[1]) % 12 + (/p/i.test(m[3]!) ? 12 : 0)).padStart(2, '0')}:${m[2] ?? '00'}` : undefined;
+}
+
+/** The table of the itinerary: its links say which day of the trip a row is. "Embark 1 PM" is when guests may board, not an arrival. */
+export const scheduleOf = (html: string): Stop[] => html.split('<td class="itin-date"').slice(1).flatMap((row): Stop[] => {
+  const day = Number(row.match(/voyageday=(\d+)/)?.[1]), port = text(row.match(/<td class="itin-port-name">([\s\S]*?)<\/td>/)?.[1]);
+  const time = (name: string) => text(row.match(new RegExp(`<td class="${name}">([\\s\\S]*?)</td>`))?.[1]);
+  if (!day || !port) return [];
+  if (/^(at sea|cross)/i.test(port)) return [{ day, port: null }];
+  const arrive = /embark/i.test(time('itin-start-time')) ? undefined : clock(time('itin-start-time')), depart = clock(time('itin-end-time'));
+  const passing = /^cruising/i.test(port);
+  return [{ day, port: port.replace(/^cruising (in |the )?/i, ''), ...(arrive && { arrive }), ...(depart && { depart }), ...(passing && { passing: true as const }) }];
+});
+
 export function parseCruise(hit: any, html: string): RawSailing {
   if (!html.includes('class="category-row"')) throw new UnexpectedResponseError(`the page of ${hit.id} has no price table`);
   if (!/fares are per person, based on double occupancy|Fares are based on double occupancy/i.test(html)) throw new UnexpectedResponseError(`the page of ${hit.id} no longer says that prices are for two sharing`);
@@ -47,7 +64,7 @@ export function parseCruise(hit: any, html: string): RawSailing {
   return {
     code: hit.id, sailDate: day(hit.embarkDate), returnDate: day(hit.debarkDate), nights: hit.duration, ship: hit.shipName, itinerary: title(hit.voyageName),
     departurePort: ports[0] ?? hit.embarkPortName, ports: ports.filter((p, i) => p !== ports[i - 1]), region: REGIONS[hit.primaryRegion] ?? hit.primaryRegion,
-    bookingUrl: `${SITE}/cruises/${hit.id}`, fares: parseTable(html), soldOut: goneCategories(html),
+    bookingUrl: `${SITE}/cruises/${hit.id}`, fares: parseTable(html), soldOut: goneCategories(html), schedule: scheduleOf(html),
   };
 }
 

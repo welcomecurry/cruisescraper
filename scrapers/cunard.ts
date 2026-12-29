@@ -4,7 +4,7 @@
  */
 import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from '../lib/http.ts';
 import { MARKETS, type Market } from '../lib/markets.ts';
-import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawFare, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 const SITE = 'https://www.cunard.com';
 /** The countries Cunard has a site for. */
@@ -38,6 +38,19 @@ export const goneRooms = (data: any): Cabin[] => (data?.roomTypes ?? []).flatMap
 export const portNames = (page: any): Map<string, string> => new Map(
   (page.filterList ?? []).filter((f: any) => f.type === 'portOfCalls').flatMap((f: any) => f.attributes?.options ?? []).map((o: any) => [o.code, o.name]));
 
+/**
+ * "2027-04-09T08:30:00Z#@#VGO": the date of each port and day at sea. A day at sea starts at midnight local time, which reads
+ * as 23:00 of the day before for half of Europe. The hours of ports have the same doubt, so only the days are kept.
+ */
+export function scheduleOf(hit: any, names: Map<string, string>): Stop[] {
+  const first = Date.parse(String(hit.departureDate).slice(0, 10));
+  const stops = ((hit.arrivalTimeAtPortIds ?? []) as string[]).map(s => {
+    const [time, code] = s.split('#@#') as [string, string], sea = code === 'ATSEADAY';
+    return { day: Math.floor((Date.parse(time) + (sea ? 3 * 3_600_000 : 0) - first) / 86_400_000) + 1, port: sea ? null : names.get(code), sea };
+  });
+  return stops.some(s => !s.sea && !s.port) ? [] : stops.map(({ day, port }) => ({ day, port: port ?? null }));
+}
+
 export function parseVoyage(hit: any, data: any, locale: string, names: Map<string, string>): RawSailing {
   const stops: string[] = (hit.arrivalTimeAtPortIds ?? []).map((s: string) => s.split('#@#')[1]);
   const ports = stops.flatMap(code => names.get(code) ?? []);
@@ -48,7 +61,7 @@ export function parseVoyage(hit: any, data: any, locale: string, names: Map<stri
     ports: ports.filter((name, i) => name !== ports[i - 1]),
     bookingUrl: `${SITE}/${locale.toLowerCase().replace('_', '-')}/find-a-cruise/${hit.itineraryId}/${hit.cruiseCode}`,
     fares: hit.isSoldOut || !data?.isSellable ? [] : parsePrices(data),
-    soldOut: hit.isSoldOut ? 'all' : goneRooms(data),
+    soldOut: hit.isSoldOut ? 'all' : goneRooms(data), schedule: scheduleOf(hit, names),
   };
 }
 

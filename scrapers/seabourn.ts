@@ -3,7 +3,7 @@
  * The "anonymous" price is the one its cruise pages show: 3 of 3 pages matched on 2026-12-29 (6937 $7,999,
  * P853A $12,899, 8980A $14,399), each with "All taxes and fees included".
  */
-import { edition, HAL_GROUP_MARKETS } from '../lib/hal-group.ts';
+import { edition, HAL_GROUP_MARKETS, withPorts } from '../lib/hal-group.ts';
 import { fetchJson, sleep } from '../lib/http.ts';
 import type { Market } from '../lib/markets.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
@@ -43,6 +43,7 @@ export default {
   priceBasis: 'lowest public fare',
   async scrape(ctx) {
     const { site, query, headers } = edition(ctx.market);
+    const sailings: RawSailing[] = [];
     let total = Infinity, read = 0;
     while (read < total && !ctx.outOfTime()) {
       const json = await fetchJson(`https://www.seabourn.com/search/sbncruisesearch?start=${read}&rows=${PAGE}&wt=json&${query}`, {
@@ -50,11 +51,12 @@ export default {
       });
       const docs: any[] = json?.response?.docs ?? [];
       total = json?.response?.numFound ?? 0;
-      docs.filter(d => !d.tourId).map(d => parseDoc(d, ctx.market)).forEach(ctx.add); // with a tourId, the price is for a cruise and a land tour
+      docs.filter(d => !d.tourId).forEach(d => sailings.push(parseDoc(d, ctx.market))); // with a tourId, the price is for a cruise and a land tour
       read += docs.length;
       if (!docs.length) break;
       await sleep(400);
     }
+    (await withPorts(ctx, 'seabourn', sailings)).forEach(ctx.add);
     ctx.coverage(read, total);
   },
 } satisfies Scraper;

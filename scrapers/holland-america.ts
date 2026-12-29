@@ -1,5 +1,5 @@
 /** Holland America: a search index, read in small pages. Asking for 500 rows at once made it answer 500. */
-import { edition, HAL_GROUP_MARKETS } from '../lib/hal-group.ts';
+import { edition, HAL_GROUP_MARKETS, withPorts } from '../lib/hal-group.ts';
 import { fetchJson, sleep } from '../lib/http.ts';
 import type { Market } from '../lib/markets.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
@@ -47,6 +47,7 @@ export default {
   priceBasis: 'lowest public fare',
   async scrape(ctx) {
     const { site, query, headers } = edition(ctx.market);
+    const sailings: RawSailing[] = [];
     let total = Infinity, read = 0;
     while (read < total && !ctx.outOfTime()) {
       const json = await fetchJson(`https://www.hollandamerica.com/search/halcruisesearch?start=${read}&rows=${PAGE}&wt=json&${query}`, {
@@ -54,11 +55,12 @@ export default {
       });
       const docs: any[] = json?.response?.docs ?? [];
       total = json?.response?.numFound ?? 0;
-      docs.filter(d => !d.tourId).map(d => parseDoc(d, ctx.market)).forEach(ctx.add);
+      docs.filter(d => !d.tourId).forEach(d => sailings.push(parseDoc(d, ctx.market)));
       read += docs.length;
       if (!docs.length) break;
       await sleep(400);
     }
+    (await withPorts(ctx, 'holland-america', sailings)).forEach(ctx.add);
     ctx.coverage(read, total);
   },
 } satisfies Scraper;

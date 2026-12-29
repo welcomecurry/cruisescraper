@@ -5,7 +5,7 @@
 import { eachLimit, fetchText, UnexpectedResponseError } from '../lib/http.ts';
 import { isType, linkedData, locations } from '../lib/ld.ts';
 import type { Market } from '../lib/markets.ts';
-import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
+import type { Cabin, RawFare, RawSailing, Scraper, Stop } from '../lib/types.ts';
 
 const SITE = 'https://www.azamara.com';
 const EDITIONS: Market[] = ['US', 'CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'AU', 'ES', 'BR', 'DK', 'FI', 'NO', 'NZ', 'SE'];
@@ -31,6 +31,15 @@ export const soldOutRooms = (html: string): Cabin[] => html.split(/<div class="c
 /** "WEST AFRICA CRUISE: LOME & PRAIA" reads "West Africa Cruise: Lome & Praia" on the page. */
 export const title = (name: string) => name.toLowerCase().replace(/(^|[\s:(/-])(?!(?:and|of|the|to|in|with|for|at)\b)(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
 
+/** The page lists every day with its date, days at sea included. */
+export function scheduleOf(html: string, sailDate: string): Stop[] {
+  const days = [...html.matchAll(/itinerary-static-list__port">([^<]*)<\/span>\s*<time datetime="(\d{4}-\d\d-\d\d)"/g)];
+  return days.map(([, port, date]) => ({
+    day: Math.round((Date.parse(date!) - Date.parse(sailDate.slice(0, 10))) / 86_400_000) + 1,
+    port: /^(at sea|cross)/i.test(port!.trim()) ? null : port!.trim().replaceAll('&amp;', '&').replace(/&#0?39;|&rsquo;/g, "'"),
+  }));
+}
+
 export function parsePage(html: string, url: string): RawSailing {
   const trip = linkedData(html).find(n => isType(n, 'TouristTrip'));
   if (!trip?.sku) throw new UnexpectedResponseError(`${new URL(url).pathname} describes no cruise`);
@@ -38,6 +47,7 @@ export function parsePage(html: string, url: string): RawSailing {
   return {
     code: trip.sku, sailDate: trip.departureTime, returnDate: trip.arrivalTime, nights: Number(trip.sku.match(/-(\d+)/)?.[1]),
     ship: trip.additionalProperty?.find((p: any) => p.name === 'Ship')?.value, itinerary: title(trip.name), departurePort: ports[0], ports,
+    schedule: scheduleOf(html, String(trip.departureTime)),
     bookingUrl: url, fares: parseRooms(html), soldOut: soldOutRooms(html),
     taxesIncluded: /All taxes, fees (&amp;|&|and) local charges (are )?included/i.test(html),
   };
