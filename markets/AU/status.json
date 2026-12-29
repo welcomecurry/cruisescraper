@@ -31,15 +31,15 @@
     "line": "ncl",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2026-12-29T05:50:37.270Z",
-    "finishedAt": "2026-12-29T05:52:11.612Z",
+    "startedAt": "2026-12-29T09:25:00.982Z",
+    "finishedAt": "2026-12-29T09:28:21.421Z",
     "sailings": 2193,
     "fares": 10690,
     "rejected": 0,
     "expected": 875,
     "read": 875,
     "message": null,
-    "lastGoodAt": "2026-12-29T05:52:11.612Z"
+    "lastGoodAt": "2026-12-29T09:28:21.421Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
