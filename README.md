@@ -8,7 +8,7 @@ node publish.ts out data      # merge results into data/
 npm test && npm run typecheck
 ```
 
-Needs Node 22.18 or newer. Disney, MSC, Silversea and Atlas also need `npm ci && npx playwright install chromium`.
+Needs Node 22.18 or newer. Disney, MSC, Silversea, Atlas and Viking also need `npm ci && npx playwright install chromium`.
 
 ## How it works
 
@@ -104,9 +104,14 @@ Added on 2026-12-29. These sites refuse an automated browser, but give their pub
 
 Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
 
+## Viking Oceans (US, manual only)
+
+`node run.ts viking` uses the shared runner and writes `out/viking.US.json`. It reads Viking's ocean sitemap and expands each departure on the US Dates & Pricing pages. Only available cruise fares for two sharing count. Airfare and struck-through prices are excluded. Penthouse Veranda is a balcony, and Penthouse Junior Suite is a suite. Tax inclusion is unconfirmed.
+
+The HTTP client received 403 on 2026-12-29. Chromium has only been tested with offline fixtures. Keep Viking out of the scheduled plan until a live run verifies coverage, currency and timing. The existing send hold remains in place. To include the offline browser test, set `VIKING_TEST_CHROMIUM` to a local Chromium executable when running `npm test`.
+
 ## Not running
 
-- `viking.ts` still uses the old Buildpad code. All of Viking's sites answer 403, even for `robots.txt` (2026-12-29).
 - Ritz-Carlton refuses. amo left it out on 2026-12-29.
 
 `server.js`, `src/`, `index.html` and `dist/` are the old Buildpad tracker. The scrapers no longer send data to it.

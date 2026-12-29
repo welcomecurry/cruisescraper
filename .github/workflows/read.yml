@@ -40,7 +40,7 @@ jobs:
           # Timers have spare start times. Started by hand, it always reads.
           ONLY_IF_DUE: ${{ inputs.only_if_due }}
       # Only the page-based lines need a browser. They fail by themselves without one, and the others go on.
-      - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'disney') || contains(steps.plan.outputs.targets, 'silversea') || contains(steps.plan.outputs.targets, 'atlas')
+      - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'disney') || contains(steps.plan.outputs.targets, 'silversea') || contains(steps.plan.outputs.targets, 'atlas') || contains(steps.plan.outputs.targets, 'viking')
         run: npm ci && npx playwright install chromium --only-shell
         timeout-minutes: 3
         continue-on-error: true

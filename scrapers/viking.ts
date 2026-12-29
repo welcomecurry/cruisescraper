@@ -1,195 +1,161 @@
-/**
- * Viking Ocean Cruises scraper
- * Viking's search page renders a list of itineraries. Each itinerary has a
- * pricing page at /oceans/cruise-destinations/{region}/{name}/pricing.html
- * containing window.viking_page_data with pricing and sailing dates.
- *
- * We use Playwright to:
- * 1. Fetch the search page (by region) to get all itinerary URLs
- * 2. For each itinerary, fetch the pricing page and extract sailing data
- *
- * Viking cabin types: Veranda (balcony), DV (Deluxe Veranda), PV, Explorer Suite,
- * Penthouse Suite, Owner's Suite
- * We normalise to: BALCONY, SUITE
- *
- * REQUIRES: npx playwright install chromium
- *
- * Env: TRACKER_API_URL, TRACKER_API_SECRET
- * Run: npx tsx scrapers/viking.ts
- */
+/** Viking Oceans US. Only the expanded stateroom table ties an available cabin to a cruise fare. */
+import type { Page } from 'playwright';
+import { RefusedError, sleep } from '../lib/http.ts';
+import type { Cabin, Context, RawSailing, Scraper } from '../lib/types.ts';
 
-import { chromium } from 'playwright';
+export const SITE = 'https://www.vikingcruises.com';
 
-const API_URL    = process.env.TRACKER_API_URL!;
-const API_SECRET = process.env.TRACKER_API_SECRET!;
-
-const VIKING_BASE    = 'https://www.vikingcruises.com';
-const CRUISE_LINE_ID = 'viking';
-const MARKET         = 'en_US';
-const CURRENCY       = 'USD';
-
-// Viking regions to scrape
-const REGIONS = [
-  'Mediterranean', 'Northern Europe', 'Caribbean', 'Antarctica',
-  'North America', 'South America', 'Asia', 'Africa',
-  'Australia and New Zealand', 'Arctic', 'World Cruises',
-];
-
-// Viking stateroom class → canonical type
-function normaliseCabin(raw: string): string {
-  const upper = raw.toUpperCase();
-  if (upper.includes('SUITE') || upper.includes('PENTHOUSE') || upper.includes('OWNER')) return 'SUITE';
-  if (upper.includes('VERANDA') || upper.includes('BALCONY') || upper.includes('DV') || upper.includes('PV')) return 'BALCONY';
-  return 'BALCONY'; // Viking's cheapest is always a Veranda
-}
-
-function delay(ms: number) { return new Promise(r => setTimeout(r, ms)); }
-
-async function apiCall(fn: string, ...args: unknown[]) {
-  const body = fn === 'getStats' ? args : [API_SECRET, ...args];
-  const res = await fetch(`${API_URL}/_api/${fn}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`API /${fn} → ${res.status}`);
-  return (await res.json() as any).result;
-}
-
-async function main() {
-  console.log(`[Viking] Starting — ${new Date().toISOString()}`);
-  const { run_id } = await apiCall('startScrapeRun', CRUISE_LINE_ID);
-
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    userAgent:  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    locale:     'en-US',
-    timezoneId: 'America/New_York',
-  });
-
-  let sailingsScraped = 0;
-  let pricesInserted  = 0;
-
-  try {
-    const page = await context.newPage();
-
-    // Collect all itinerary pricing URLs
-    const pricingUrls = new Set<string>();
-
-    for (const region of REGIONS) {
-      const url = `${VIKING_BASE}/oceans/search-cruises/index.html?Regions=${encodeURIComponent(region)}`;
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-      await delay(2000);
-
-      // Extract all pricing page links
-      const links = await page.$$eval('a[href*="/pricing"]', (els) =>
-        els.map((el: any) => el.href).filter((h: string) => h.includes('cruise-destinations'))
-      );
-      for (const link of links) pricingUrls.add(link);
-
-      console.log(`[Viking] ${region}: found ${links.length} itineraries`);
-      await delay(1000);
-    }
-
-    console.log(`[Viking] ${pricingUrls.size} unique itinerary pricing pages`);
-
-    for (const pricingUrl of pricingUrls) {
-      try {
-        await page.goto(pricingUrl, { waitUntil: 'networkidle', timeout: 30000 });
-        await delay(1500);
-
-        // Extract window.viking_page_data
-        const pageData = await page.evaluate(() => (window as any).viking_page_data);
-        if (!pageData) {
-          // Try JSON-LD as fallback
-          const jsonld = await page.$eval(
-            'script[type="application/ld+json"]',
-            (el: any) => { try { return JSON.parse(el.textContent); } catch { return null; } }
-          ).catch(() => null);
-
-          if (!jsonld) continue;
-        }
-
-        const cruiseName = pageData?.cruise?.name ?? pageData?.name ?? null;
-        const region     = pageData?.cruise?.region ?? null;
-        const ports      = (pageData?.cruise?.ports ?? []).map((p: any) => p.name ?? p);
-
-        for (const sailing of pageData?.sailings ?? pageData?.departures ?? []) {
-          const sailDate = sailing.departureDate ?? sailing.date;
-          if (!sailDate) continue;
-
-          const sailingRecord = {
-            cruise_line_id:      CRUISE_LINE_ID,
-            sailing_code:        sailing.id ?? sailing.departureId ?? `${pricingUrl}_${sailDate}`,
-            itinerary_name:      cruiseName,
-            departure_port:      sailing.departurePort ?? null,
-            departure_port_code: null,
-            destination_region:  region,
-            duration_nights:     sailing.nights ?? pageData?.cruise?.nights ?? null,
-            sail_date:           sailDate?.split('T')[0],
-            return_date:         sailing.returnDate?.split('T')[0] ?? null,
-            ports_of_call:       ports,
-            booking_url:         pricingUrl,
-          };
-
-          const sailing_id = await apiCall('upsertSailing', sailingRecord);
-          sailingsScraped++;
-
-          // Extract per-stateroom prices
-          const staterooms = sailing.staterooms ?? sailing.cabinTypes ?? [];
-          const usedTypes  = new Set<string>();
-
-          for (const sr of staterooms) {
-            const cabin_type = normaliseCabin(sr.name ?? sr.code ?? '');
-            const price      = sr.price ?? sr.cruiseFare ?? sr.startingFrom;
-            if (!price || usedTypes.has(cabin_type)) continue;
-            usedTypes.add(cabin_type);
-
-            await apiCall('insertPriceSnapshot', {
-              sailing_id,
-              cabin_type,
-              price_per_person: parseFloat(String(price).replace(/[^0-9.]/g, '')),
-              currency_code:    CURRENCY,
-              market:           MARKET,
-              is_available:     sailing.available !== false,
-            });
-            pricesInserted++;
-          }
-
-          // Fall back to lead price
-          if (usedTypes.size === 0) {
-            const lead = sailing.price ?? sailing.startingFrom;
-            if (lead) {
-              await apiCall('insertPriceSnapshot', {
-                sailing_id,
-                cabin_type:       'BALCONY',
-                price_per_person: parseFloat(String(lead).replace(/[^0-9.]/g, '')),
-                currency_code:    CURRENCY,
-                market:           MARKET,
-                is_available:     true,
-              });
-              pricesInserted++;
-            }
-          }
-        }
-
-      } catch (err: any) {
-        console.warn(`[Viking] Skipping ${pricingUrl}: ${err.message}`);
-      }
-
-      await delay(800);
-    }
-
-    await browser.close();
-    await apiCall('completeScrapeRun', run_id, sailingsScraped, pricesInserted);
-    console.log(`[Viking] Done — ${sailingsScraped} sailings, ${pricesInserted} prices`);
-
-  } catch (err: any) {
-    await browser.close().catch(() => {});
-    console.error('[Viking] Error:', err.message);
-    await apiCall('failScrapeRun', run_id, err.message);
-    process.exit(1);
+export function pricingUrls(links: string[]): string[] {
+  const urls = new Set<string>();
+  for (const link of links) {
+    const url = new URL(link, SITE);
+    const match = url.pathname.match(/^\/oceans\/cruise-destinations\/([\w-]+)\/[\w-]+\/index\.html$/);
+    if (url.origin !== SITE || !match || ['specialty', 'ocean-river-voyages'].includes(match[1]!)) continue;
+    urls.add(SITE + url.pathname.replace(/index\.html$/, 'pricing.html'));
   }
+  return [...urls].sort();
 }
 
-main();
+interface Details {
+  url: string;
+  itinerary: string;
+  direction: string;
+  travelDates: string;
+  ship: string;
+  rows: string[][];
+}
+
+function iso(day: string, year: number) {
+  const ms = Date.parse(day + ', ' + year + ' UTC');
+  if (!Number.isFinite(ms)) throw new Error('Bad Viking date: ' + day);
+  const date = new Date(ms);
+  if (date.getUTCDate() !== Number(day.split(' ')[1])) throw new Error('Invalid Viking date: ' + day);
+  return date.toISOString().slice(0, 10);
+}
+
+export function parseSailing(details: Details): RawSailing {
+  const { url, itinerary, direction, travelDates, ship, rows } = details;
+  const dates = travelDates.match(/^([A-Za-z]+ \d{1,2})(?:, (\d{4}))?\s*[-–]\s*([A-Za-z]+ \d{1,2}), (\d{4})$/);
+  const ports = direction.split(' to ');
+  if (!dates || !/^Viking [\w -]+$/.test(ship) || ports.length !== 2 || !itinerary) {
+    throw new Error('Incomplete Viking sailing: ' + travelDates + ' ' + ship);
+  }
+  const year = Number(dates[4]);
+  const returnDate = iso(dates[3]!, year);
+  let sailDate = iso(dates[1]!, Number(dates[2] ?? year));
+  if (!dates[2] && sailDate > returnDate) sailDate = iso(dates[1]!, year - 1);
+  if (sailDate >= returnDate) throw new Error('Invalid Viking dates: ' + travelDates);
+
+  const fares: RawSailing['fares'] = [];
+  const gone = new Set<Cabin>(), uncertain = new Set<Cabin>();
+  for (const row of rows) {
+    const name = row[0]?.split('\n')[0]?.trim() ?? '';
+    const cabin = /\bSUITE\b/i.test(name) ? 'SUITE' : /\bVERANDA\b/i.test(name) ? 'BALCONY' : null;
+    if (!cabin || row.length !== 5) continue;
+    const status = row[4]!.trim().toUpperCase();
+    if (status === 'SOLD OUT') { gone.add(cabin); continue; }
+    if (!/^(AVAILABLE|LIMITED AVAILABILITY|\d+ LEFT)$/.test(status)) { uncertain.add(cabin); continue; }
+    // The second column holds the cruise fare. Air and offers have their own columns.
+    const price = row[1]!.trim().match(/^(?:Actual Price\s*\$[\d,]+\s*)?(?:Discounted Price\s*)?\$([\d,]+)$/i);
+    if (!price) throw new Error('Unrecognised Viking US cruise fare: ' + row[1]);
+    fares.push({ cabin, price: price[1], currency: 'USD' });
+  }
+  const soldOut = [...gone].filter(c => !uncertain.has(c) && !fares.some(f => f.cabin === c));
+  if (!fares.length && !soldOut.length) throw new Error('No Viking stateroom prices or availability');
+  return {
+    code: new URL(url).pathname.split('/').at(-2) + '-' + ship.toLowerCase().replaceAll(' ', '-'),
+    sailDate, returnDate, itinerary, ship, ports, departurePort: ports[0], bookingUrl: url, fares, soldOut,
+  };
+}
+
+async function visit(page: Page, url: string) {
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+  if (response && [401, 403].includes(response.status())) throw new RefusedError('Viking refused ' + url + ' (' + response.status() + ')');
+  if (!response?.ok() || new URL(page.url()).origin !== SITE) throw new Error('Could not read Viking US page: ' + url);
+}
+
+/** Viking initially shows ten departures and appends more as the visitor scrolls. */
+async function readItinerary(page: Page, url: string, outOfTime: () => boolean): Promise<RawSailing[]> {
+  const cards = page.locator('.river-cruises-table:visible');
+  await cards.first().waitFor({ timeout: 20_000 });
+  const itinerary = (await page.locator('h1:visible').first().innerText()).trim();
+  const result: RawSailing[] = [];
+  let index = 0;
+  while (!outOfTime()) {
+    const count = await cards.count();
+    for (; index < count; index++) {
+      if (outOfTime()) throw new Error('Time budget reached during ' + itinerary);
+      const card = cards.nth(index);
+      const direction = (await card.innerText()).split('\n').find(line => line.includes(' to '))?.trim();
+      if (!direction) throw new Error('Missing Viking direction on ' + url);
+      const table = card.locator('.cruises-stateroom-table:visible');
+      if (!await table.count()) {
+        await card.getByRole('button', { name: /More information\. See details/i }).click({ timeout: 5000 });
+      }
+      await table.waitFor({ timeout: 10_000 });
+      const details = await card.locator('.river-cruises-details').innerText();
+      const travelDates = details.match(/TRAVEL DATES\s+([^\n]+)/i)?.[1]?.trim() ?? '';
+      const ship = details.split('\n').map(s => s.trim()).find(s => /^Viking /.test(s)) ?? '';
+      const rows = await table.locator('tr:visible').evaluateAll(trs =>
+        trs.map(tr => Array.from((tr as HTMLTableRowElement).cells, cell => cell.innerText.trim())));
+      if (!rows.some(row => /^CRUISE FARE/i.test(row[1] ?? '') && /^AVAILABILITY/i.test(row[4] ?? ''))) {
+        throw new Error('Viking fare columns changed on ' + url);
+      }
+      result.push(parseSailing({ url, itinerary, direction, travelDates, ship, rows }));
+      await sleep(400);
+    }
+    await page.keyboard.press('End');
+    try {
+      await cards.nth(index).waitFor({ timeout: 4000 });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') return result;
+      throw error;
+    }
+  }
+  throw new Error('Time budget reached during ' + itinerary);
+}
+
+export async function readViking(page: Page, ctx: Context) {
+  let refused: RefusedError | undefined;
+  page.on('response', response => {
+    if (new URL(response.url()).origin === SITE && ['xhr', 'fetch'].includes(response.request().resourceType())
+      && [401, 403].includes(response.status())) refused = new RefusedError('Viking refused a page request (' + response.status() + ')');
+  });
+  await visit(page, SITE + '/oceans/sitemap.html');
+  const urls = pricingUrls(await page.locator('a[href*="/oceans/cruise-destinations/"]').evaluateAll(
+    links => links.map(link => (link as HTMLAnchorElement).href)));
+  if (!urls.length) throw new Error('No Viking ocean itineraries found');
+  let read = 0;
+  ctx.coverage(read, urls.length);
+  let misses = 0;
+  for (const url of urls) {
+    if (refused) throw refused;
+    if (ctx.outOfTime()) throw new Error('Time budget reached');
+    try {
+      await visit(page, url);
+      const sailings = await readItinerary(page, url, () => !!refused || ctx.outOfTime());
+      if (refused) throw refused;
+      sailings.forEach(ctx.add);
+      ctx.coverage(++read, urls.length);
+      misses = 0;
+    } catch (error) {
+      if (refused) throw refused;
+      if (error instanceof RefusedError || ctx.outOfTime() || ++misses >= 3) throw error;
+      ctx.log(url + ': ' + (error as Error).message);
+    }
+  }
+  if (read !== urls.length) throw new Error('Incomplete Viking read: ' + read + ' of ' + urls.length);
+}
+
+export default {
+  line: 'viking', minSailings: 100, priceBasis: 'Viking US special cruise fare, double occupancy',
+  async scrape(ctx) {
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch();
+    try {
+      await readViking(await browser.newPage({ locale: 'en-US' }), ctx);
+    } finally {
+      await browser.close();
+    }
+  },
+} satisfies Scraper;

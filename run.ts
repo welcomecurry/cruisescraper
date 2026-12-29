@@ -9,7 +9,7 @@ import { type Result, runScraper, sameFor } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
 export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'explora', 'oceania'];
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'explora', 'oceania', 'viking'];
 /** Lines whose failure does not fail the run, for one whose site is down for long. */
 const MAY_FAIL: string[] = [];
 
