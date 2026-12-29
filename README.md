@@ -38,6 +38,7 @@ Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright in
 
 - `disney.ts` relies on getting past the site's bot protection, and `princess.ts` on cookies copied from a browser session. Neither is scheduled.
 - `msc.ts` works from the command line but is not scheduled: MSC's site answers 401 to it (checked 2026-12-29).
+- `virgin-voyages.ts` is tried daily but finds a maintenance page (2026-12-29). Until it works, its failure does not fail the run.
 - `viking.ts` is not one of the app's 10 lines. These three still use the old Buildpad code.
 - Cunard has no scraper. Its search page refused an ordinary automated browser on 2026-12-29, and Princess's loaded without any fares.
 
