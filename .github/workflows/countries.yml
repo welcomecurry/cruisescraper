@@ -1,0 +1,33 @@
+name: Other countries
+
+# Prices outside the US, saved apart from them. plan.ts says which. "Send fares to the app" runs after it, by its name.
+# Each country is read every sixth night, which is what fits GitHub's free minutes.
+on:
+  schedule:
+    # GitHub drops some scheduled starts, so there are three. plan.ts skips the spare ones.
+    - cron: '32 5 * * *'
+    - cron: '2,32 6 * * *'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: countries, or for example "royal-caribbean:GB ncl:CA"
+        type: string
+        default: countries
+      only_if_due:
+        description: Skip it if this read already ran, for timers
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  read:
+    uses: ./.github/workflows/read.yml
+    with:
+      targets: ${{ inputs.targets || 'countries' }}
+      only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}

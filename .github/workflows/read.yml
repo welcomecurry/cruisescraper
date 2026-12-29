@@ -1,0 +1,78 @@
+name: Read and save fares
+
+# Used by the workflows that decide what to read and when.
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: nightly, between, countries, slow, or arguments for run.ts
+        type: string
+        required: true
+      only_if_due:
+        type: boolean
+        default: false
+      minutes:
+        description: How long the scrapers may read
+        type: number
+        default: 45
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - name: Get the saved data
+        run: |
+          if git fetch --depth 1 origin data; then
+            git worktree add data FETCH_HEAD
+          else
+            git worktree add --detach data && git -C data checkout --orphan data-new && git -C data rm -rfq .
+          fi
+      - id: plan
+        run: echo "targets=$(node plan.ts "$ASKED" data)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          ASKED: '${{ inputs.targets }}'
+          # Timers have spare start times. Started by hand, it always reads.
+          ONLY_IF_DUE: ${{ inputs.only_if_due }}
+      # Only the page-based lines need a browser. They fail by themselves without one, and the others go on.
+      - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'disney') || contains(steps.plan.outputs.targets, 'silversea') || contains(steps.plan.outputs.targets, 'atlas')
+        run: npm ci && npx playwright install chromium --only-shell
+        timeout-minutes: 3
+        continue-on-error: true
+      # The scrapers stop themselves in time and keep what they read, well before the job is killed.
+      # Only the nightly US read can fail the run: every failed run emails the owner, and status.json has the rest.
+      - if: steps.plan.outputs.targets != ''
+        run: node run.ts $TARGETS
+        env:
+          BUDGET_MINUTES: ${{ inputs.minutes }}
+          # Oceania answers with more headers than Node takes by default.
+          NODE_OPTIONS: --max-http-header-size=131072
+          TARGETS: ${{ steps.plan.outputs.targets }}
+          WARN_ONLY: ${{ inputs.targets != 'nightly' }}
+      - if: ${{ !cancelled() && steps.plan.outputs.targets != '' }}
+        name: Merge with the saved data
+        run: |
+          set -o pipefail
+          # The slow lines are read beside the others, so another run may have saved in the meantime.
+          if git fetch -q --depth 1 origin data; then
+            cp data/started.json /tmp/started.json || true
+            git -C data reset -q --hard "$(git rev-parse FETCH_HEAD)"
+            node plan.ts "$ASKED" data --note /tmp/started.json
+          fi
+          node publish.ts out data | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          ASKED: '${{ inputs.targets }}'
+          WARN_ONLY: ${{ inputs.targets != 'nightly' }}
+      # Test runs from other branches show the summary but save nothing.
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.plan.outputs.targets != '' }}
+        name: Save
+        working-directory: data
+        run: |
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Fares $(date -u '+%F %H:%M')" && git push origin HEAD:refs/heads/data

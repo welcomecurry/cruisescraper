@@ -3,7 +3,7 @@ name: Send fares to the app
 # Runs after every scrape, even one where a line failed: the data branch only ever holds good reads.
 on:
   workflow_run:
-    workflows: [Daily price scrape]
+    workflows: [Daily price scrape, Price check, Other countries, Slow lines]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,18 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with: { ref: data, path: data }
+      - id: new
+        name: See if that run saved anything
+        run: |
+          if [ -z "$STARTED" ] || [ "$(git -C data log -1 --format=%ct)" -ge "$(date -d "$STARTED" +%s)" ]; then echo fares=yes >> "$GITHUB_OUTPUT"; fi
+        env: { STARTED: '${{ github.event.workflow_run.run_started_at }}' }
       - uses: actions/setup-node@v5
         with: { node-version: '24' }
-      - run: node send.ts data
-        env: { ALL_MONTHS: '${{ inputs.all_months }}' }
+      - if: steps.new.outputs.fares == 'yes'
+        run: node send.ts data
+        env:
+          ALL_MONTHS: ${{ inputs.all_months }}
+          # Everyone's alerts start after the nightly read. The reads during the day tell only people with Premium.
+          START_ALERTS: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Daily price scrape') && 'all' || github.event.workflow_run.name == 'Price check' && 'premium' || 'none' }}
+          # The other countries only change when they were read.
+          COUNTRIES: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Other countries' }}

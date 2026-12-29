@@ -4,6 +4,6 @@
     "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true,
     "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true
   },
-  "include": ["run.ts", "publish.ts", "lib", "tests", "scrapers"],
-  "exclude": ["scrapers/disney.ts", "scrapers/princess.ts", "scrapers/viking.ts"]
+  "include": ["run.ts", "publish.ts", "plan.ts", "lib", "tests", "scrapers"],
+  "exclude": ["scrapers/princess.ts", "scrapers/viking.ts"]
 }

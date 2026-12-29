@@ -1,37 +1,76 @@
-/** Virgin Voyages: the voyage finder page loads its sailings as JSON. */
-import { readPage } from '../lib/browser.ts';
-import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
+/**
+ * Virgin Voyages: the service behind its booking pages lists every sailing, and gives the price of each cabin type of one sailing.
+ * It asks for the total for two people. The booking page shows half of it as "per Sailor (incl. Taxes & Fees)".
+ */
+import { readFileSync } from 'node:fs';
+import { eachLimit, fetchJson, UnexpectedResponseError } from '../lib/http.ts';
+import { MARKETS } from '../lib/markets.ts';
+import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
 
-export function cabinType(name: string): Cabin | null {
-  const n = name.toUpperCase();
-  if (/INSIDER|INTERIOR/.test(n)) return 'INTERIOR';
-  if (/SEA[\s_-]?VIEW/.test(n)) return 'OCEANVIEW';
-  if (/TERRACE|BALCONY/.test(n)) return 'BALCONY';
-  if (/ROCKSTAR|SUITE|LOFT|BRILLIANT/.test(n)) return 'SUITE';
-  return null;
+const SITE = 'https://www.virginvoyages.com';
+const SHIPS: Record<string, string> = { SC: 'Scarlet Lady', VL: 'Valiant Lady', RS: 'Resilient Lady', BR: 'Brilliant Lady' };
+
+const SAILINGS = `query ($input: SailingsQueryInput!) { allSailings(input: $input) {
+  homePort region startDate endDate packageCode shipCode duration ports minPrice } }`;
+const CABINS = `query CabinCategoriesAvailability($value: CabinCategoriesAvailabilityRequest!) { cabinCategoriesAvailability(value: $value) {
+  availableCategories { code submetas { name isAvailable lowestAvailablePrice { totalPrice { amount currencyCode } } } } } }`;
+
+async function ask(query: string, variables: unknown): Promise<any> {
+  const json = await fetchJson(`${SITE}/graphql`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }),
+  });
+  if (!json?.data) throw new UnexpectedResponseError(`the booking service said ${JSON.stringify(json?.errors ?? json).slice(0, 200)}`);
+  return json.data;
 }
-const list = (json: any): any[] => json?.voyages ?? json?.data?.voyages ?? json?.sailings ?? [];
 
-export function parseVoyage(v: any): RawSailing {
+export function cabinFor(category: string): Cabin | null {
+  if (/INSIDER/i.test(category)) return 'INTERIOR';
+  if (/SEA VIEW/i.test(category)) return 'OCEANVIEW';
+  if (/TERRACE/i.test(category)) return 'BALCONY';
+  return /ROCKSTAR/i.test(category) ? 'SUITE' : null;
+}
+
+/** Cabins for one person are left out: these prices are for two sharing. */
+export const parseCabins = (categories: any[]): RawFare[] => categories.flatMap(c => {
+  const cabin = cabinFor(c.code ?? '');
+  return (c.submetas ?? []).flatMap((s: any) => {
+    const total = s.lowestAvailablePrice?.totalPrice;
+    return cabin && s.isAvailable && !/solo/i.test(s.name) && total?.amount > 0 ? [{ cabin, price: total.amount / 2, currency: total.currencyCode }] : [];
+  });
+});
+
+/** SC2701095NTC: Scarlet Lady, 2027-01-09, voyage 5NTC. */
+export const voyageId = (s: any) => s.shipCode + s.startDate.slice(2).replaceAll('-', '') + s.packageCode;
+
+/** The names the booking page gives its voyages and ports. The service only has codes. A new code shows without a name until it is added here. */
+const NAMES: { voyages: Record<string, string>; ports: Record<string, string> } = JSON.parse(readFileSync(new URL('./virgin-names.json', import.meta.url), 'utf8'));
+const REGIONS: Record<string, string> = { CARIBB: 'Caribbean', EUROPE: 'Europe', TRANSA: 'Transatlantic' };
+
+export function parseSailing(s: any, categories: any[], currency: string): RawSailing {
+  const port = (code: string) => NAMES.ports[code] ?? null;
   return {
-    code: String(v.id ?? v.packageCode ?? v.voyageId ?? ''), sailDate: v.departureDate ?? v.sailDate, returnDate: v.returnDate,
-    nights: v.nights ?? v.duration, ship: v.ship?.name ?? v.shipName, itinerary: v.name ?? v.title,
-    departurePort: v.embarkationPort ?? v.departurePort, departurePortCode: v.embarkationPortCode, region: v.destination ?? v.region,
-    ports: (v.ports ?? []).map((p: any) => p?.name ?? p),
-    bookingUrl: v.packageCode ? `https://www.virginvoyages.com/book/voyage-planner/find-a-voyage?packageCode=${encodeURIComponent(v.packageCode)}` : null,
-    fares: (v.cabinClasses ?? v.pricing?.cabinClasses ?? []).flatMap((c: any) => {
-      const cabin = cabinType(c.name ?? c.code ?? '');
-      return cabin ? [{ cabin, price: c.pricePerPerson, currency: 'USD' }] : [];
-    }),
+    code: s.packageCode, sailDate: s.startDate, returnDate: s.endDate, nights: s.duration, ship: SHIPS[s.shipCode] ?? null,
+    itinerary: NAMES.voyages[s.packageCode] ?? null, departurePort: port(s.homePort), departurePortCode: s.homePort,
+    region: REGIONS[String(s.region).replace(/\W+$/, '')] ?? null, ports: (s.ports ?? []).map(port),
+    bookingUrl: `${SITE}/book/voyage-planner/pre-checkout?packageCode=${s.packageCode}&voyageId=${voyageId(s)}&currencyCode=${currency}`,
+    fares: parseCabins(categories),
   };
 }
 
 export default {
   line: 'virgin-voyages',
-  minSailings: 40,
+  minSailings: 150,
+  taxesIncluded: true,
+  priceBasis: 'lowest public fare per cabin type, two sailors',
   async scrape(ctx) {
-    const answers = await readPage(ctx, 'https://www.virginvoyages.com/book/voyage-planner/find-a-voyage',
-      a => Array.isArray(list(a.json)) && list(a.json).length > 0);
-    answers.flatMap(a => list(a.json)).map(parseVoyage).forEach(ctx.add);
+    const currency = MARKETS[ctx.market].currency;
+    const { allSailings: sailings } = await ask(SAILINGS, { input: { currencyCode: currency, travelParty: 2 } });
+    const read = await eachLimit(sailings as any[], 3, 250, async s => {
+      const { cabinCategoriesAvailability: cabins } = await ask(CABINS, { value: {
+        accessKeys: [], cabins: [{ cabinSeqNo: 1, isAccessible: false, travelParty: [{ ageCategory: 'ADULT', count: 2 }] }], currencyCode: currency, voyageId: voyageId(s),
+      } });
+      ctx.add(parseSailing(s, cabins?.[0]?.availableCategories ?? [], currency));
+    }, ctx.outOfTime);
+    ctx.coverage(read, sailings.length);
   },
 } satisfies Scraper;

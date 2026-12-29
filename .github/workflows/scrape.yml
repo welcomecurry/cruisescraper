@@ -1,75 +1,32 @@
 name: Daily price scrape
 
+# US fares. "Send fares to the app" runs after this one, by its name.
 on:
   schedule:
-    - cron: '0 4 * * *'
+    # GitHub drops some scheduled starts, so there are three. plan.ts skips the spare ones.
+    - cron: '2,22,42 4 * * *'
   workflow_dispatch:
     inputs:
       line:
         description: One line to run. All leaves out msc, whose site refuses this scraper.
         type: choice
         default: all
-        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages]
+        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, disney, msc, virgin-voyages]
+      only_if_due:
+        description: Skip it if this read already ran, for timers
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: scrape
   cancel-in-progress: false
 
 jobs:
-  scrape:
-    name: ${{ matrix.line }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    # Virgin's site shows a maintenance page. Keep trying it, without failing the run and sending an email every day.
-    # Remove this once Virgin has saved fares, so that a later failure is reported.
-    continue-on-error: ${{ matrix.line == 'virgin-voyages' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        line: ${{ inputs.line && inputs.line != 'all' && fromJSON(format('["{0}"]', inputs.line)) || fromJSON('["royal-caribbean","celebrity","ncl","carnival","holland-america","virgin-voyages"]') }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: '24' }
-      - if: contains(fromJSON('["msc", "virgin-voyages"]'), matrix.line)
-        run: npm ci && npx playwright install chromium --with-deps --only-shell
-      # Stops itself after 40 minutes and keeps what it read, well before the job is killed.
-      - run: node run.ts ${{ matrix.line }}
-        env: { BUDGET_MINUTES: '40' }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'result-${{ matrix.line }}', path: out/, retention-days: 7, if-no-files-found: ignore }
-
-  publish:
-    name: Save fares
-    needs: scrape
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: '24' }
-      - uses: actions/download-artifact@v5
-        with: { pattern: 'result-*', path: results, merge-multiple: true }
-      - name: Merge with the saved data
-        run: |
-          set -o pipefail
-          if git fetch --depth 1 origin data; then
-            git worktree add data FETCH_HEAD
-          else
-            git worktree add --detach data && git -C data checkout --orphan data-new && git -C data rm -rfq .
-          fi
-          node publish.ts results data | tee -a "$GITHUB_STEP_SUMMARY"
-      # Test runs from other branches show the summary but save nothing.
-      - if: github.ref == 'refs/heads/main'
-        working-directory: data
-        run: |
-          git add -A
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Fares $(date -u +%F)" && git push origin HEAD:refs/heads/data
+  us:
+    uses: ./.github/workflows/read.yml
+    with:
+      targets: ${{ inputs.line && inputs.line != 'all' && inputs.line || 'nightly' }}
+      only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}

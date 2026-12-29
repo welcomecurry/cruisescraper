@@ -1,0 +1,79 @@
+/**
+ * Oceania: its cruise finder lists every cruise, and each cruise's page has a table with the price and availability of each category.
+ * The finder's own price can belong to a category with a waiting list only, so it is not used.
+ */
+import { fetchJson, fetchText, sleep, UnexpectedResponseError } from '../lib/http.ts';
+import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
+
+const SITE = 'https://www.oceaniacruises.com';
+/** Its robots.txt asks for 10 seconds between requests, so a full read takes an hour and a half. */
+const PACE = 10_000;
+const PER_PAGE = 100;
+
+export function cabinFor(name: string): Cabin | null {
+  if (/solo/i.test(name)) return null;
+  if (/suite/i.test(name)) return 'SUITE';
+  // A French veranda is a window that opens, without a balcony to sit on.
+  if (/french/i.test(name)) return 'OCEANVIEW';
+  if (/veranda/i.test(name)) return 'BALCONY';
+  if (/ocean ?view/i.test(name)) return 'OCEANVIEW';
+  return /inside/i.test(name) ? 'INTERIOR' : null;
+}
+
+const text = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim();
+
+/** Only what is "Available". The other categories say "Wait List" or "Sold Out". */
+export const parseTable = (html: string): RawFare[] => html.split('<tr class="category-row">').slice(1).flatMap(row => {
+  const cell = (name: string) => text(row.match(new RegExp(`<td class="${name}[^"]*"[^>]*>([\\s\\S]*?)</td>`))?.[1]);
+  const cabin = cabinFor(text(row.match(/<span class="cat-name">([\s\S]*?)<\/span>/)?.[1]));
+  const price = cell('fare-fare2').match(/^\$([\d,]+)$/)?.[1];
+  return cabin && price && /^(available|limited)/i.test(cell('fare-availabilty')) ? [{ cabin, price: price.replaceAll(',', ''), currency: 'USD' }] : [];
+});
+
+const REGIONS: Record<string, string> = {
+  southamerica: 'South America', mediterranean: 'Mediterranean', panamacanal: 'Panama Canal', asia: 'Asia', caribbean: 'Caribbean', alaska: 'Alaska', africa: 'Africa',
+};
+const day = (text: string) => new Date(`${text} UTC`).toISOString().slice(0, 10);
+const title = (name: string) => name.toLowerCase().replace(/(^|[\s:(/-])(?!(?:and|of|the|to|in|with|for|at)\b)(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
+
+export function parseCruise(hit: any, html: string): RawSailing {
+  if (!html.includes('class="category-row"')) throw new UnexpectedResponseError(`the page of ${hit.id} has no price table`);
+  if (!/fares are per person, based on double occupancy|Fares are based on double occupancy/i.test(html)) throw new UnexpectedResponseError(`the page of ${hit.id} no longer says that prices are for two sharing`);
+  const ports = [...html.matchAll(/<td class="itin-port-name">([\s\S]*?)<\/td>/g)].map(m => text(m[1])).filter(p => p && !/^(at sea|cruising|cross)/i.test(p));
+  return {
+    code: hit.id, sailDate: day(hit.embarkDate), returnDate: day(hit.debarkDate), nights: hit.duration, ship: hit.shipName, itinerary: title(hit.voyageName),
+    departurePort: ports[0] ?? hit.embarkPortName, ports: ports.filter((p, i) => p !== ports[i - 1]), region: REGIONS[hit.primaryRegion] ?? hit.primaryRegion,
+    bookingUrl: `${SITE}/cruises/${hit.id}`, fares: parseTable(html),
+  };
+}
+
+export default {
+  line: 'oceania',
+  minSailings: 200,
+  priceBasis: 'lowest promotional fare on sale per room type',
+  async scrape(ctx) {
+    const hits: any[] = [];
+    for (let page = 1, total = 1; hits.length < total; page++) {
+      const answer = await fetchJson(`${SITE}/api/cruise-details/v1/cruises?pageSize=${PER_PAGE}&page=${page}`);
+      if (!answer?.results?.length) throw new UnexpectedResponseError(`the finder gave ${hits.length} of ${total} cruises`);
+      total = answer.pagination.totalRecords;
+      hits.push(...answer.results);
+      await sleep(PACE);
+    }
+    let read = 0, unclear = 0;
+    for (const hit of hits) {
+      if (ctx.outOfTime()) break;
+      const html = await fetchText(`${SITE}/cruises/${hit.id}/`);
+      try {
+        ctx.add(parseCruise(hit, html));
+        read++;
+      } catch (e) {
+        // One odd page must not cost the whole read. Many mean that the site changed.
+        console.log(`[oceania] ${(e as Error).message}`);
+        if (++unclear > 20) throw e;
+      }
+      await sleep(PACE);
+    }
+    ctx.coverage(read, hits.length);
+  },
+} satisfies Scraper;

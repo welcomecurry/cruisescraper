@@ -1,0 +1,49 @@
+/**
+ * Seabourn: the same kind of search index as its sister line Holland America, with ships of suites only.
+ * The "anonymous" price is the one its cruise pages show: 3 of 3 pages matched on 2026-12-29 (6937 $7,999,
+ * P853A $12,899, 8980A $14,399), each with "All taxes and fees included".
+ */
+import { fetchJson, sleep } from '../lib/http.ts';
+import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
+
+const PAGE = 50;
+const CABINS: [string, Cabin][] = [['OV', 'OCEANVIEW'], ['VS', 'BALCONY'], // Ocean View Suite, Veranda Suite
+  ['PH', 'SUITE'], ['PS', 'SUITE'], ['PA', 'SUITE'], ['OW', 'SUITE']]; // Penthouse, Penthouse Spa, Panorama, Owner's
+
+/** Names come with their code attached: "Seabourn Quest#@#SQ". */
+const name = (v: unknown) => (typeof v === 'string' ? v.split('#@#')[0]! : null);
+
+export function parseDoc(doc: any): RawSailing {
+  return {
+    code: doc.cruiseId, sailDate: doc.departDate, returnDate: doc.arrivalDate, nights: doc.duration,
+    ship: name(doc.shipName), itinerary: name(doc.name), departurePort: name(doc.embarkPortName), departurePortCode: doc.embarkPortCode,
+    region: name(doc.regionNames?.[0]) ?? name(doc.destinationNames?.[0]),
+    bookingUrl: doc.contentPath ? `https://www.seabourn.com/en/us${doc.contentPath}` : null,
+    ...(doc.taxesAndFeesCombined_USD_anonymous === false && { taxesIncluded: false }),
+    // Sold out is 0 and not on this ship is -1. Neither is a fare.
+    fares: doc.soldOut ? [] : CABINS.map(([key, cabin]) => ({ cabin, price: doc[`price_USD_${key}_anonymous_d`], currency: 'USD' }))
+      .filter(f => f.price > 0),
+  };
+}
+
+export default {
+  line: 'seabourn',
+  minSailings: 300,
+  taxesIncluded: true,
+  priceBasis: 'lowest public fare',
+  async scrape(ctx) {
+    let total = Infinity, read = 0;
+    while (read < total && !ctx.outOfTime()) {
+      const json = await fetchJson(`https://www.seabourn.com/search/sbncruisesearch?start=${read}&rows=${PAGE}&country=us&language=en&wt=json`, {
+        headers: { Referer: 'https://www.seabourn.com/en/us/find-a-cruise' },
+      });
+      const docs: any[] = json?.response?.docs ?? [];
+      total = json?.response?.numFound ?? 0;
+      docs.filter(d => !d.tourId).map(parseDoc).forEach(ctx.add); // with a tourId, the price is for a cruise and a land tour
+      read += docs.length;
+      if (!docs.length) break;
+      await sleep(400);
+    }
+    ctx.coverage(read, total);
+  },
+} satisfies Scraper;

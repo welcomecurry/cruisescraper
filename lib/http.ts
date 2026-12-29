@@ -1,6 +1,7 @@
 /** Shared request handling: timeouts, retries with backoff, and clear errors. */
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+/** Says what this is, instead of passing for a browser. The five working sites accept it (2026-12-29). */
+const USER_AGENT = 'fare-checker/2.0';
 
 /** The site refused us. Never retried and never worked around. */
 export class RefusedError extends Error {}
@@ -17,6 +18,8 @@ export interface RequestOptions {
   timeoutMs?: number;
   /** Return null instead of throwing on 404. */
   allowMissing?: boolean;
+  /** Give the answer as text instead of reading it as JSON. */
+  text?: boolean;
   /** First backoff step. Tests set this to 0. */
   backoffMs?: number;
 }
@@ -38,7 +41,7 @@ export async function fetchJson<T = any>(url: string, opt: RequestOptions = {}):
     try {
       const res = await fetch(url, {
         method: opt.method ?? 'GET',
-        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...opt.headers },
+        headers: { 'User-Agent': USER_AGENT, Accept: opt.text ? 'text/html' : 'application/json', ...opt.headers },
         body: opt.body,
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -47,6 +50,7 @@ export async function fetchJson<T = any>(url: string, opt: RequestOptions = {}):
         throw new RefusedError(`${where} refused the request (${res.status})`);
       }
       const text = await res.text();
+      if (res.ok && opt.text) return text as T;
       if (res.ok) {
         try {
           return JSON.parse(text) as T;
@@ -72,6 +76,9 @@ export async function fetchJson<T = any>(url: string, opt: RequestOptions = {}):
   }
   throw last;
 }
+
+/** A web page, with the same retries. */
+export const fetchText = async (url: string, opt: RequestOptions = {}) => (await fetchJson<string>(url, { ...opt, text: true })) ?? '';
 
 const MAX_FAILURES_IN_A_ROW = 8;
 
