@@ -103,6 +103,8 @@ export interface Scraper {
   markets?: readonly Market[];
   /** Where the site sells in another currency than the country's own. */
   currencies?: Partial<Record<Market, string>>;
+  /** Its site has one price in euros. So it is read once, and counts for every euro country in the same run. */
+  oneEuroPrice?: boolean;
   taxesIncluded?: boolean | ((market: Market) => boolean | null);
   priceBasis?: string | ((market: Market) => string);
   scrape: (ctx: Context) => Promise<void>;

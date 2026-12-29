@@ -10,7 +10,8 @@ import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
-import { runScraper } from '../lib/run.ts';
+import { EURO } from '../lib/markets.ts';
+import { runScraper, sameFor } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
 import { site as celebrity } from '../scrapers/celebrity.ts';
@@ -356,4 +357,18 @@ test('Celebrity: river and Concierge rooms count, so the lowest price is not a d
   assert.deepEqual(seen([room('RIVER_VIEW', 3798.5), room('RIVER_INFINITE', 4924.5), room('BALCONY', 5698.5), room('DELUXE', 6698.5)]),
     [[['OCEANVIEW', 379850], ['BALCONY', 492450], ['SUITE', 669850]], undefined]);
   assert.deepEqual(seen([room('BALCONY', null), room('CONCIERGE', 2043), room('INTERIOR', null)]), [[['BALCONY', 204300]], ['INTERIOR']]);
+});
+
+test('a line with one price in euros is planned once for all euro countries, and that read counts for each', async () => {
+  const lines = ['holland-america', 'seabourn', 'crystal', 'virgin-voyages'];
+  for (const line of lines) {
+    const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', new Date(Date.UTC(2027, 0, 1 + i))).filter(t => t.startsWith(`${line}:`)));
+    assert.equal(nights.filter(n => EURO.some(m => n.includes(`${line}:${m}`))).length, 1, line);
+    const scraper = (await import(`../scrapers/${line}.ts`)).default;
+    assert.equal(scraper.oneEuroPrice, true);
+    assert.deepEqual([...COUNTRIES[line]!, 'US'].sort(), [...scraper.markets].sort());
+  }
+  const read = await runScraper({ line: 'x', minSailings: 0, markets: ['IE'], scrape: async () => {} }, { market: 'IE', log: () => {} });
+  const again = sameFor(read, 'DE');
+  assert.deepEqual([again.report.market, again.file.market, again.file.checkedAt, read.file.market], ['DE', 'DE', read.file.checkedAt, 'IE']);
 });

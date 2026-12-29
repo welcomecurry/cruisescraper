@@ -1,7 +1,8 @@
 /** node plan.ts <plan or targets> [data folder]: prints what to read, as arguments for run.ts. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Market } from './lib/markets.ts';
+import { HAL_GROUP_MARKETS } from './lib/hal-group.ts';
+import { EURO, type Market } from './lib/markets.ts';
 import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Every 4 hours. */
@@ -26,7 +27,13 @@ export const COUNTRIES: Record<string, Market[]> = {
   disney: ['GB', 'DE'],
   azamara: ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'AU', 'ES', 'BR', 'DK', 'FI', 'NO', 'NZ', 'SE'],
   cunard: ['GB', 'AU', 'DE'],
+  'holland-america': HAL_GROUP_MARKETS.filter(m => m !== 'US'),
+  seabourn: HAL_GROUP_MARKETS.filter(m => m !== 'US'),
+  crystal: ['CA', 'GB', 'AU', ...EURO],
+  'virgin-voyages': ['CA', 'GB', 'AU', 'NZ', ...EURO],
 };
+/** Lines with one price in euros. All their euro countries share a night, because one read is enough for them. */
+const ONE_EURO = ['holland-america', 'seabourn', 'crystal', 'virgin-voyages'];
 
 /** Their US prices are read again just before the other countries', so that both are from the same hour. It takes a minute. */
 const WITH_US = ['royal-caribbean', 'celebrity'];
@@ -38,7 +45,8 @@ export function plan(name: string, now = new Date()): string[] {
   if (name === 'countries') {
     const night = Math.floor(now.getTime() / 86_400_000) % NIGHTS;
     return Object.entries(COUNTRIES).flatMap(([line, markets]) => {
-      const tonight = markets.filter((_, i) => i % NIGHTS === night);
+      const nights = ONE_EURO.includes(line) ? [...markets.filter(m => !EURO.includes(m)).map(m => [m]), EURO] : markets.map(m => [m]);
+      const tonight = nights.filter((_, i) => i % NIGHTS === night).flat();
       return (WITH_US.includes(line) && tonight.length ? ['US', ...tonight] : tonight).map(m => `${line}:${m}`);
     });
   }

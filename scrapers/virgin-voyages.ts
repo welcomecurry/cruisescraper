@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { eachLimit, fetchJson, UnexpectedResponseError } from '../lib/http.ts';
-import { MARKETS } from '../lib/markets.ts';
+import { EURO, MARKETS } from '../lib/markets.ts';
 import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
 
 const SITE = 'https://www.virginvoyages.com';
@@ -66,6 +66,8 @@ export function parseSailing(s: any, categories: any[], currency: string): RawSa
 
 export default {
   line: 'virgin-voyages',
+  markets: ['US', 'CA', 'GB', 'AU', 'NZ', ...EURO], // its service knows these six currencies and no other
+  oneEuroPrice: true,
   minSailings: 150,
   taxesIncluded: true,
   priceBasis: 'lowest public fare per cabin type, two sailors',
