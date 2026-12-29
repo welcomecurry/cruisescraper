@@ -8,7 +8,7 @@ node publish.ts out data      # merge results into data/
 npm test && npm run typecheck
 ```
 
-Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playwright install chromium`.
+Needs Node 22.18 or newer. Disney, MSC, Virgin, Silversea and Atlas also need `npm ci && npx playwright install chromium`.
 
 ## How it works
 
@@ -20,7 +20,7 @@ Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playw
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
 - Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
-- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney and Norwegian, checked on their sites on 2026-12-29.
+- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney, Norwegian, Seabourn, Silversea, Crystal and Atlas, checked on their sites on 2026-12-29.
 
 ## The `data` branch
 
@@ -57,6 +57,18 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 
 Tips are not looked at yet, and countries may differ in whether they are included.
 
+## Luxury lines
+
+US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` back until the app knows them. "Window" is `OCEANVIEW`, an ordinary room with a balcony is `BALCONY`, everything larger is `SUITE`.
+
+| Line | The price | Also in it, as the line's site says |
+|---|---|---|
+| Seabourn | Lowest public fare for each suite type | Taxes and fees |
+| Silversea | Lowest fare on sale for each suite type | Taxes, fees, tips, drinks |
+| Crystal | Fare paid in full at booking, plus the port charges the data states apart | Taxes, fees, tips |
+| Atlas | For a ship with promotions, the promotion comes off and taxes go on, as its pages do | Taxes, fees |
+| Four Seasons | Lowest suite, halved, because the site prices a whole suite. One type, so `SUITE` only | Breakfast. Lunch, dinner and drinks cost extra. Taxes are not mentioned, so `taxesIncluded` is `null` |
+
 ## Names
 
 `lib/places.ts` gives regions and departure ports one name across lines. Add a port there when a site only gives the city.
@@ -65,7 +77,8 @@ Tips are not looked at yet, and countries may differ in whether they are include
 
 - `princess.ts` relies on cookies copied from a browser session, and is not scheduled. Princess's pages answer "This request cannot be served" to an ordinary automated browser.
 - `virgin-voyages.ts` is tried daily but finds a maintenance page (2026-12-29). Until it works, its failure does not fail the run.
-- `viking.ts` is not one of the app's 10 lines. These two still use the old Buildpad code.
-- Cunard has no scraper. Its search page refused an ordinary automated browser on 2026-12-29, as did its UK, Australian and German ones.
+- `viking.ts` and `princess.ts` still use the old Buildpad code. Viking's US, UK and Australian sites answer 403 (2026-12-29).
+- No scraper, because every page tried on 2026-12-29 refused an ordinary automated browser: Cunard (US, UK, Australia, Germany), Oceania (US, UK, Australia) and Azamara (US, UK, Australia).
+- Explora's home page opens, but its cruise search answers "You are being rate limited" to the first visit. Ritz-Carlton shows the first 6 of its 254 voyages and refuses the rest.
 
 `server.js`, `src/`, `index.html` and `dist/` are the old Buildpad tracker. The scrapers no longer send data to it.

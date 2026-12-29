@@ -18,6 +18,9 @@ const MONTHS = 2;
  */
 const STANDS_IN: Record<string, string> = { msc: 'CA' };
 
+/** Read and saved, but not sent: the app does not know these lines yet, and its database refuses a line it does not know. */
+const WAITING = ['seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
+
 export interface Item {
   line: string;
   market: string;
@@ -29,7 +32,7 @@ export interface Item {
 export function toSend(dir: string, countries = true): Item[] {
   const lines = (market: string) => {
     const folder = join(folderOf(dir, market), 'latest');
-    return existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort() : [];
+    return existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((l) => !WAITING.includes(l)).sort() : [];
   };
   const items: Item[] = lines('US').map((line) => ({ line, market: 'US', leads: true }));
   for (const [line, market] of Object.entries(STANDS_IN)) {

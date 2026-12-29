@@ -30,7 +30,7 @@ jobs:
         run: echo "targets=$(node plan.ts "$ASKED" data)" | tee -a "$GITHUB_OUTPUT"
         env: { ASKED: '${{ inputs.targets }}' }
       # Only the page-based lines need a browser. They fail by themselves without one, and the others go on.
-      - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'virgin-voyages') || contains(steps.plan.outputs.targets, 'disney')
+      - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'virgin-voyages') || contains(steps.plan.outputs.targets, 'disney') || contains(steps.plan.outputs.targets, 'silversea') || contains(steps.plan.outputs.targets, 'atlas')
         run: npm ci && npx playwright install chromium --only-shell
         timeout-minutes: 3
         continue-on-error: true
