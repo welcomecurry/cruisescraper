@@ -6,7 +6,7 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'virgin-voyages'];
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages'];
 /** In a job of its own, every 4 hours: its site asks for 10 seconds between requests. */
 const SLOW = ['oceania'];
 /** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. */

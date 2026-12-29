@@ -8,10 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       line:
-        description: One line to run. All leaves out msc, whose site refuses this scraper.
-        type: choice
+        description: Lines to run, such as "cunard azamara:GB". "all" is the nightly read
+        type: string
         default: all
-        options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, disney, msc, virgin-voyages]
       only_if_due:
         description: Skip it if this read already ran, for timers
         type: boolean
