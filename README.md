@@ -14,10 +14,11 @@ Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playw
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - Three workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
-  - `scrape.yml`, 04:00 UTC: US fares of every line, about 22 minutes.
-  - `check.yml`, every 4 hours in between: US fares of Carnival, Norwegian and Holland America, about 3 minutes. A miss is only a warning, and a line that failed rests until the nightly read.
-  - `countries.yml`, every second night at 05:30 UTC: other countries. See "Countries".
-- This schedule is what fits GitHub's free 2,000 minutes a month (estimate: 1,700, with `send.yml`). amo chose it over paying for hourly reads on 2026-12-29. The tests of pull requests use the same minutes.
+  - `scrape.yml`, 04:00 UTC: US fares of every line, about 4 minutes.
+  - `check.yml`, every 4 hours in between: the same lines again, without Virgin. A miss is only a warning, and a line that failed rests until the nightly read.
+  - `countries.yml`, every night at 05:30 UTC: other countries. See "Countries".
+- The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
+- Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
 - Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America and Disney, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
 
@@ -46,11 +47,11 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 
 | Line | Countries | Notes |
 |---|---|---|
-| Royal Caribbean | US CA GB IE DE FR IT NL AU | One country besides the US every second night, in turn. Ireland is offered only some cruises. Some Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
-| Celebrity | US CA GB IE DE FR IT NL AU | As above. Its tax flag for Italy does not fit its prices, so it is `null` |
-| Norwegian | US CA GB DE FR IT AU | Every second night. Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
-| Carnival | US AU | Every second night. The UK site shows no prices, and Canada gets the US ones |
-| Disney | US GB DE | Every second night. The other EU addresses show US dollars. Canada and Australia show the US price converted |
+| Royal Caribbean | US CA GB IE DE FR IT NL AU | Ireland is offered only some cruises. Many Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
+| Celebrity | US CA GB IE DE FR IT NL AU | Ireland as above. The tax flag for Italy does not fit its prices, so it is `null` |
+| Norwegian | US CA GB DE FR IT AU | Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
+| Carnival | US AU | The UK site shows no prices, and Canada gets the US ones |
+| Disney | US GB DE | The other EU addresses show US dollars. Canada and Australia show the US price converted |
 | Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
 
 Tips are not looked at yet, and countries may differ in whether they are included.
