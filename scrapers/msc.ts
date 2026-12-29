@@ -18,7 +18,7 @@ const SITES: Partial<Record<Market, string>> = {
 const CABINS: Record<string, Cabin> = { INS: 'INTERIOR', OUT: 'OCEANVIEW', BAL: 'BALCONY', SUI: 'SUITE', YTC: 'SUITE' };
 const AREAS: Record<string, string> = {
   CAR: 'Caribbean', NCA: 'Caribbean', SOC: 'Caribbean', MED: 'Mediterranean', MEW: 'Mediterranean', NOR: 'Northern Europe', WEE: 'Europe',
-  FAE: 'Asia', ALA: 'Alaska', SAM: 'South America', SAF: 'Africa',
+  FAE: 'Asia', ALA: 'Alaska', SAM: 'South America', SOA: 'South America', SAF: 'Africa',
 };
 const PER_PAGE = 8;
 
