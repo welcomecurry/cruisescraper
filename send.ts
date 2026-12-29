@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { CheckRow } from './lib/publish.ts';
 
 const LOADER = 'https://xyggecwbxjqowpgktqad.supabase.co/functions/v1/load-fares';
 const AUDIENCE = 'oceanscanner-fares';
@@ -60,6 +61,40 @@ export function lineToSend(dir: string, { line, market, leads }: Item, months = 
     file: JSON.parse(readFileSync(join(from, 'latest', `${line}.json`), 'utf8')),
     history: Object.fromEntries(files.map((f) => [f.slice(0, 7), readFileSync(join(folder, f), 'utf8')])),
   };
+}
+
+/** How one read went, for the owner's dashboard in the app. */
+export interface ReadReport { line: string; market: string; at: string; status: string; sailings: number; fares: number; message: string | null }
+
+/**
+ * Every read of the last two weeks, also the failed ones, which save no prices. They are all sent each time, so a report that
+ * did not arrive comes with the next one. Only the newest read of a line and country still has its message.
+ */
+export function readsToSend(dir: string, now = new Date(), days = 14): ReadReport[] {
+  const from = new Date(now.getTime() - days * 86_400_000).toISOString();
+  const markets = join(dir, 'markets');
+  return ['US', ...(existsSync(markets) ? readdirSync(markets).sort() : [])].flatMap((market) => {
+    const folder = folderOf(dir, market);
+    const checks = join(folder, 'checks');
+    if (!existsSync(checks)) return [];
+    const file = join(folder, 'status.json');
+    const statuses = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Record<string, { finishedAt: string; message: string | null }> : {};
+    return readdirSync(checks).sort().flatMap((line) =>
+      readdirSync(join(checks, line)).filter((f) => f.endsWith('.ndjson') && f.slice(0, 7) >= from.slice(0, 7)).sort()
+        .flatMap((f) => readFileSync(join(checks, line, f), 'utf8').split('\n').filter(Boolean).map((row) => JSON.parse(row) as CheckRow))
+        .filter(([at]) => at >= from)
+        .map(([at, status, sailings, fares]) => ({ line, market, at, status, sailings, fares, message: statuses[line]?.finishedAt === at ? statuses[line].message : null })));
+  });
+}
+
+/** Reports the reads. Only the dashboard needs them, so a problem shows as a warning on the run and never fails it. */
+async function reportReads(dir: string): Promise<void> {
+  try {
+    const reply = await send(JSON.stringify({ reads: readsToSend(dir) }));
+    console.log(`${reply.ok ? '' : '::warning::'}reads: ${reply.status} ${await reply.text()}`);
+  } catch (e) {
+    console.log(`::warning::The reads were not reported: ${(e as Error).message}`);
+  }
 }
 
 /** Sends one line. A short outage gets two more tries, because a failed run emails the owner. */
@@ -122,6 +157,7 @@ if (import.meta.main) {
     if (!ok && item.leads) without.add(item.line);
     failed ||= !ok;
   }
+  await reportReads(dir);
   if (process.env.START_ALERTS !== 'false') await checkAlerts();
   if (failed) process.exit(1);
 }
