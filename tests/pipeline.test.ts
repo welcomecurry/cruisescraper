@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
-import { portFor, regionFor } from '../lib/places.ts';
+import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, taxToAdd } from '../lib/royal-group.ts';
@@ -92,6 +92,15 @@ test('regions and ports have one name across lines', () => {
   assert.equal(regionFor('Europe', 'Danube Escape'), 'Europe');
   assert.equal(regionFor('Repositioning', '14 Night Transatlantic Cruise'), 'Transatlantic');
   assert.equal(regionFor('Extraordinary Journeys', 'Mystery'), null);
+});
+
+test('a cruise that names no region gets the one its ports are in', () => {
+  assert.equal(regionOfPorts(['Southampton, England, UK', 'Zeebrugge (tours to Bruges), Belgium', 'Rotterdam, Netherlands']), 'Northern Europe');
+  assert.equal(regionOfPorts(['Civitavecchia (tours to Rome), Italy', 'Valletta, Malta', 'Kotor, Montenegro']), 'Mediterranean');
+  assert.equal(regionOfPorts(['Southampton, England, UK', 'Funchal, Madeira, Portugal', 'La Palma, Spain', 'Vigo, Spain']), 'Europe');
+  // Around the world, or with too few ports to tell.
+  assert.equal(regionOfPorts(['Sydney, Australia', 'Tokyo, Japan', 'Southampton, England, UK', 'New York, NY, USA']), null);
+  assert.equal(regionOfPorts(['Singapore']), null);
 });
 
 test('Royal Caribbean reads every page', async t => {

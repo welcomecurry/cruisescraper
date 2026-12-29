@@ -1,5 +1,5 @@
 /** Turns a raw sailing into a checked one, or says why it was rejected. */
-import { portFor, regionFor } from './places.ts';
+import { portFor, regionFor, regionOfPorts } from './places.ts';
 import { CABINS, type Fare, type RawSailing, type Sailing } from './types.ts';
 
 const DAY = 86_400_000;
@@ -48,6 +48,7 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
     if (!held || amount < held.amount) best.set(f.cabin, { cabin: f.cabin, amount, currency });
   }
 
+  const ports = (raw.ports ?? []).map(text).filter((p): p is string => p !== null);
   return {
     id: `${line}:${code}:${sailDate}`,
     code,
@@ -55,11 +56,11 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
     itinerary: text(raw.itinerary),
     departurePort: portFor(text(raw.departurePort)),
     departurePortCode: text(raw.departurePortCode),
-    region: regionFor(text(raw.region), text(raw.itinerary)),
+    region: regionFor(text(raw.region), text(raw.itinerary)) ?? regionOfPorts(ports),
     nights,
     sailDate,
     returnDate,
-    ports: (raw.ports ?? []).map(text).filter((p): p is string => p !== null),
+    ports,
     ...(raw.taxesIncluded === false && { taxesIncluded: false as const }),
     bookingUrl: /^https:\/\//.test(raw.bookingUrl ?? '') ? raw.bookingUrl! : null,
     fares: CABINS.flatMap(c => best.get(c) ?? []),
