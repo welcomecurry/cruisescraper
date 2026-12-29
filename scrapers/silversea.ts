@@ -76,7 +76,7 @@ export default {
     }
 
     // At twice this pace it refused after 364 cruises in one of four reads on 2026-12-29.
-    const read = await eachLimit(hits, 2, 350, async hit => {
+    const read = await eachLimit(hits, 1, 350, async hit => {
       const prices = hit.available === false ? null : await fetchJson(`${PRICES}/v2/cruisePriceAndOffers/${encodeURIComponent(hit.objectID)}?language=en`, {
         headers: { Referer: SITE }, allowMissing: true,
       });

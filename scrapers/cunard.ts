@@ -10,8 +10,8 @@ const SITE = 'https://www.cunard.com';
 /** The countries Cunard has a site for. */
 const LOCALES: Partial<Record<Market, string>> = { US: 'en_US', GB: 'en_GB', AU: 'en_AU', DE: 'de_DE' };
 
-/** Some voyages in the search have only the ship's code. */
-const SHIPS: Record<string, string> = { QM: 'Queen Mary 2', QA: 'Queen Anne', QE: 'Queen Elizabeth', QV: 'Queen Victoria' };
+/** Some voyages in the search name no ship. The first letter of every voyage's code stands for it: M818C is on Queen Mary 2. */
+const SHIPS: Record<string, string> = { M: 'Queen Mary 2', H: 'Queen Anne', Q: 'Queen Elizabeth', V: 'Queen Victoria' };
 
 export function cabinFor(name: string): Cabin | null {
   if (/inside/i.test(name)) return 'INTERIOR';
@@ -36,7 +36,7 @@ export function parseVoyage(hit: any, data: any, locale: string, names: Map<stri
   const stops: string[] = (hit.arrivalTimeAtPortIds ?? []).map((s: string) => s.split('#@#')[1]);
   const ports = stops.flatMap(code => names.get(code) ?? []);
   return {
-    code: hit.cruiseCode, sailDate: hit.departureDate, returnDate: hit.arrivalDate, nights: Number(hit.duration), ship: hit.shipName ?? SHIPS[hit.shipId ?? data?.shipCode],
+    code: hit.cruiseCode, sailDate: hit.departureDate, returnDate: hit.arrivalDate, nights: Number(hit.duration), ship: hit.shipName ?? SHIPS[hit.cruiseCode[0]],
     itinerary: String(hit.cruiseShortName ?? '').replace(/\s*\(\w+\)$/, ''),
     departurePort: hit.departurePortName, departurePortCode: stops[0],
     ports: ports.filter((name, i) => name !== ports[i - 1]),
