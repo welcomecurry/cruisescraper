@@ -108,7 +108,7 @@ Virgin's service has codes only. The names of its voyages and ports are in `scra
 
 `node run.ts viking` uses the shared runner and writes `out/viking.US.json`. It reads Viking's ocean sitemap and expands each departure on the US Dates & Pricing pages. Only available cruise fares for two sharing count. Airfare and struck-through prices are excluded. Penthouse Veranda is a balcony, and Penthouse Junior Suite is a suite. Tax inclusion is unconfirmed.
 
-The HTTP client received 403 on 2026-12-29. Chromium has only been tested with offline fixtures. Keep Viking out of the scheduled plan until a live run verifies coverage, currency and timing. The existing send hold remains in place. To include the offline browser test, set `VIKING_TEST_CHROMIUM` to a local Chromium executable when running `npm test`.
+The HTTP client received 403 on a pricing page. Standard Playwright Chromium also received 403 on the ocean sitemap and stopped before reading any fares. Only offline fixtures have passed. Keep Viking out of the scheduled plan until a live run verifies coverage, currency and timing. The existing send hold remains in place. To include the offline browser test, set `VIKING_TEST_CHROMIUM` to a local Chromium executable when running `npm test`.
 
 ## Not running
 
