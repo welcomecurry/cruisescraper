@@ -12,6 +12,10 @@ on:
         type: choice
         default: all
         options: [all, royal-caribbean, celebrity, ncl, carnival, holland-america, disney, msc, virgin-voyages]
+      only_if_due:
+        description: Skip it if this read already ran, for timers
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,3 +29,4 @@ jobs:
     uses: ./.github/workflows/read.yml
     with:
       targets: ${{ inputs.line && inputs.line != 'all' && inputs.line || 'nightly' }}
+      only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}

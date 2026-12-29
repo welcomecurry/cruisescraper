@@ -13,6 +13,10 @@ on:
         description: countries, or for example "royal-caribbean:GB ncl:CA"
         type: string
         default: countries
+      only_if_due:
+        description: Skip it if this read already ran, for timers
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,3 +30,4 @@ jobs:
     uses: ./.github/workflows/read.yml
     with:
       targets: ${{ inputs.targets || 'countries' }}
+      only_if_due: ${{ github.event_name == 'schedule' || inputs.only_if_due == true }}
