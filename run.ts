@@ -5,7 +5,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { EURO, isMarket, type Market } from './lib/markets.ts';
-import { type Result, runScraper, sameFor } from './lib/run.ts';
+import { type Result, refused, runScraper, sameFor } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
 export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages',
@@ -30,7 +30,7 @@ if (!turns.size) { console.error('Name at least one line'); process.exit(2); }
 /** The price in euros of each line that has one for all euro countries. */
 const inEuros = new Map<string, Result>();
 
-async function run(line: string, market: Market): Promise<RunStatus> {
+async function run(line: string, market: Market): Promise<{ status: RunStatus; stop: boolean }> {
   const scraper: Scraper = (await import(`./scrapers/${line}.ts`)).default;
   const oneEuro = scraper.oneEuroPrice && EURO.includes(market), known = oneEuro && inEuros.get(line);
   const result = known ? sameFor(known, market) : await runScraper(scraper, { market, budgetMs: END - Date.now() });
@@ -48,7 +48,7 @@ async function run(line: string, market: Market): Promise<RunStatus> {
     console.log(`${label} example: ${JSON.stringify(list[Math.floor(list.length / 2)])}`);
   }
   if (status !== 'ok') console.log(`::${status === 'failed' && !MAY_FAIL.includes(line) && process.env.WARN_ONLY !== 'true' ? 'error' : 'warning'} title=${line} ${market}::${message}`);
-  return status;
+  return { status, stop: refused(result.report) };
 }
 
 mkdirSync('out', { recursive: true });
@@ -56,7 +56,9 @@ let failed = false;
 await Promise.all([...turns].map(async ([line, markets]) => {
   for (const market of markets) {
     if (Date.now() > END - 60_000) { console.log(`::warning title=${line} ${market}::not started, out of time`); continue; }
-    if ((await run(line, market)) === 'failed' && !MAY_FAIL.includes(line)) failed = true;
+    const { status, stop } = await run(line, market);
+    if (status === 'failed' && !MAY_FAIL.includes(line)) failed = true;
+    if (stop) { console.log(`[${line}] the site told us to stop, so its other countries wait for their next turn`); break; }
   }
 }));
 process.exit(failed && process.env.WARN_ONLY !== 'true' ? 1 : 0);

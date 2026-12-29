@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pagePorts, withPorts } from '../lib/hal-group.ts';
+import { refused, runScraper } from '../lib/run.ts';
 import { checkSchedule } from '../lib/normalise.ts';
 import type { Context, RawSailing } from '../lib/types.ts';
 import { scheduleOf as azamara } from '../scrapers/azamara.ts';
@@ -50,4 +51,14 @@ test('Holland America and Seabourn: saved ports are kept, and only a trip withou
   const place = (name: string) => ({ item: { name } });
   const trip = { '@type': 'TouristTrip', itinerary: { itemListElement: ['Seattle', 'At Sea', 'Scenic cruising Stephens Passage', 'Juneau', 'Juneau'].map(place) } };
   assert.deepEqual(pagePorts(`<script type="application/ld+json">${JSON.stringify(trip)}</script>`), ['Seattle', 'Stephens Passage', 'Juneau']);
+});
+
+test('only the country that leads a line keeps the days, and a refusal is told from other failures', async () => {
+  const read = async (line: string, market: 'US' | 'CA') => (await runScraper({ line, minSailings: 0, markets: [market], scrape: async ctx => ctx.add({
+    code: 'A', sailDate: '2099-02-01', nights: 1, fares: [], schedule: [{ day: 1, port: 'Miami' }, { day: 2, port: 'Nassau' }] }) }, { market, log: () => {} })).file.sailings[0]!.schedule;
+  assert.equal((await read('msc', 'CA'))?.length, 2);
+  assert.equal((await read('ncl', 'US'))?.length, 2);
+  assert.equal(await read('ncl', 'CA'), undefined);
+  const report = (status: 'ok' | 'failed', message: string | null) => refused({ status, message } as never);
+  assert.deepEqual([report('failed', 'x asked us to wait 30 minutes'), report('failed', 'only 3 sailings'), report('ok', null)], [true, false, false]);
 });
