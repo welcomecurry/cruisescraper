@@ -61,7 +61,7 @@ jobs:
           # The slow lines are read beside the others, so another run may have saved in the meantime.
           if git fetch -q --depth 1 origin data; then
             cp data/started.json /tmp/started.json || true
-            git -C data reset -q --hard && git -C data checkout -q --detach FETCH_HEAD
+            git -C data reset -q --hard "$(git rev-parse FETCH_HEAD)"
             node plan.ts "$ASKED" data --note /tmp/started.json
           fi
           node publish.ts out data | tee -a "$GITHUB_STEP_SUMMARY"
