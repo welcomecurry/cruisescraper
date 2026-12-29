@@ -1,5 +1,5 @@
 -- Starts the reads from the app's Supabase database, because GitHub's own schedule cannot be relied on:
--- by 2026-12-29 14:00 UTC it had never started one. Run this once in the SQL editor. Running it again is safe.
+-- on 2026-12-29 it started one read of about ten. Run this once in the SQL editor. Running it again is safe.
 -- It needs a GitHub token in the Vault, named scraper_timer, with only "Actions: read and write" on this repository.
 -- To stop: select cron.unschedule(jobname) from cron.job where jobname like 'scrape-%';
 
@@ -29,7 +29,7 @@ end $$;
 revoke all on function scraper_timer.start(text, interval) from public;
 
 -- Oceania, in a job of its own.
-select cron.schedule('scrape-slow', '17 1,5,9,13,17,21 * * *', $$select scraper_timer.start('slow.yml')$$);
+select cron.schedule('scrape-slow', '17,47 1,5,9,13,17,21 * * *', $$select scraper_timer.start('slow.yml')$$);
 
 -- UTC. The spare starts are for a call that GitHub did not answer.
 select cron.schedule('scrape-nightly', '2,22,42 4 * * *', $$select scraper_timer.start('scrape.yml', '3 hours')$$);

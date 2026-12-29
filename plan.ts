@@ -26,7 +26,7 @@ export const COUNTRIES: Record<string, Market[]> = {
   carnival: ['AU'],
   disney: ['GB', 'DE'],
   azamara: ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'AU', 'ES', 'BR', 'DK', 'FI', 'NO', 'NZ', 'SE'],
-  cunard: ['GB', 'AU', 'DE'],
+  cunard: ['GB', 'AU', 'DE', 'JP'],
   'holland-america': HAL_GROUP_MARKETS.filter(m => m !== 'US'),
   seabourn: HAL_GROUP_MARKETS.filter(m => m !== 'US'),
   crystal: ['CA', 'GB', 'AU', ...EURO],

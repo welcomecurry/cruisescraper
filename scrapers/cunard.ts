@@ -8,7 +8,7 @@ import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
 
 const SITE = 'https://www.cunard.com';
 /** The countries Cunard has a site for. */
-const LOCALES: Partial<Record<Market, string>> = { US: 'en_US', GB: 'en_GB', AU: 'en_AU', DE: 'de_DE' };
+const LOCALES: Partial<Record<Market, string>> = { US: 'en_US', GB: 'en_GB', AU: 'en_AU', DE: 'de_DE', JP: 'ja_JP' };
 
 /** Some voyages in the search name no ship. The first letter of every voyage's code stands for it: M818C is on Queen Mary 2. */
 const SHIPS: Record<string, string> = { M: 'Queen Mary 2', H: 'Queen Anne', Q: 'Queen Elizabeth', V: 'Queen Victoria' };
