@@ -20,7 +20,7 @@ Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playw
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
 - Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
-- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney and Norwegian's US prices, checked on their sites on 2026-12-29. It is `null` for Norwegian in other countries, which were not checked.
+- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney and Norwegian, checked on their sites on 2026-12-29.
 
 ## The `data` branch
 
