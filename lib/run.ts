@@ -66,3 +66,7 @@ export async function runScraper(
     file: { schema: SCHEMA_VERSION, line: scraper.line, market, checkedAt: finishedAt, taxesIncluded, priceBasis, sailings: list },
   };
 }
+
+export type Result = Awaited<ReturnType<typeof runScraper>>;
+/** What was read for one country, saved for another that has the same price. */
+export const sameFor = ({ report, file }: Result, market: Market): Result => ({ report: { ...report, market }, file: { ...file, market } });

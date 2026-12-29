@@ -10,7 +10,8 @@ import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
-import { runScraper } from '../lib/run.ts';
+import { EURO } from '../lib/markets.ts';
+import { runScraper, sameFor } from '../lib/run.ts';
 import type { Context, RawSailing, Sailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
 import { site as celebrity } from '../scrapers/celebrity.ts';
@@ -385,4 +386,18 @@ test('Carnival: the days of the itinerary, without its club meetups', () => {
   assert.deepEqual((normalise('carnival', raw!, '2026-12-29') as Sailing).schedule, [
     { day: 1, port: 'Miami', depart: '15:30' }, { day: 2, port: null }, { day: 3, port: 'Celebration Key™', arrive: '08:00', depart: '16:00' }, { day: 4, port: 'Miami', arrive: '08:00' },
   ]);
+});
+
+test('a line with one price in euros is planned once for all euro countries, and that read counts for each', async () => {
+  const lines = ['holland-america', 'seabourn', 'crystal', 'virgin-voyages'];
+  for (const line of lines) {
+    const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', new Date(Date.UTC(2027, 0, 1 + i))).filter(t => t.startsWith(`${line}:`)));
+    assert.equal(nights.filter(n => EURO.some(m => n.includes(`${line}:${m}`))).length, 1, line);
+    const scraper = (await import(`../scrapers/${line}.ts`)).default;
+    assert.equal(scraper.oneEuroPrice, true);
+    assert.deepEqual([...COUNTRIES[line]!, 'US'].sort(), [...scraper.markets].sort());
+  }
+  const read = await runScraper({ line: 'x', minSailings: 0, markets: ['IE'], scrape: async () => {} }, { market: 'IE', log: () => {} });
+  const again = sameFor(read, 'DE');
+  assert.deepEqual([again.report.market, again.file.market, again.file.checkedAt, read.file.market], ['DE', 'DE', read.file.checkedAt, 'IE']);
 });

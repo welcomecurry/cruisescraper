@@ -24,3 +24,6 @@ export const MARKETS = {
 export type Market = keyof typeof MARKETS;
 export const isMarket = (v: string): v is Market => Object.hasOwn(MARKETS, v);
 
+
+/** Every country that pays in euros. */
+export const EURO: Market[] = (Object.keys(MARKETS) as Market[]).filter(m => MARKETS[m].currency === 'EUR');

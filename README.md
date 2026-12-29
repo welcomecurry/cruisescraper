@@ -16,7 +16,7 @@ Needs Node 22.18 or newer. Disney, MSC, Silversea and Atlas also need `npm ci &&
 - Four workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
   - `scrape.yml`, 04:00 UTC: US fares of every line, about 14 minutes, because Princess has a page per cruise.
   - `check.yml`, every 4 hours in between: the same lines again. A miss is only a warning, and a line that failed gets its next try then.
-  - `countries.yml`, every night at 05:30 UTC: a sixth of the other countries, so each is read every sixth night. Royal Caribbean and Celebrity read their US prices again first, so both are from the same hour. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
+  - `countries.yml`, every night at 05:30 UTC: a sixth of the other countries, so each is read every sixth night. A line with one price in euros is read once for all euro countries. Royal Caribbean and Celebrity read their US prices again first, so both are from the same hour. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
   - `slow.yml`, every 4 hours beside the others: Oceania, whose site asks for 10 seconds between requests. It takes over an hour and a half, which does not fit the free minutes of a private repository.
 - GitHub's own schedule cannot be relied on: it had started nothing here by 2026-12-29 14:00 UTC. `timer.sql` starts the same workflows from the app's Supabase database, once it is installed there with a GitHub token. Each has spare start times. `started.json` on the `data` branch says when each last read, and the spare starts then do nothing.
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
@@ -58,13 +58,20 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | Disney | US GB DE | The other EU addresses show US dollars. Canada and Australia show the US price converted |
 | Azamara | US CA GB IE DE FR IT AU ES BR DK FI NO NZ SE | An edition and currency per country |
 | Cunard | US GB AU DE | |
-| Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
+| Holland America, Seabourn | US CA GB AU IE DE FR IT NL AT ES BE FI | The search answers in the currency it is asked for. One site and one price for all of Europe. New Zealand gets the US prices |
+| Crystal | the same | One site. Each room has a price in five currencies |
+| Virgin | the same and NZ | Its booking service knows six currencies. One price in euros |
+| Explora | US CA GB IE DE FR IT NL AU AT ES BR BE NZ | An edition and currency per country. The others get the international one |
+| Oceania | US | Its country chooser can be set to the UK, but the prices stay in US dollars for a visitor from the US, which GitHub is |
+| Princess | US | Its UK and Australian sites publish no pages of single cruises (404) |
+| Silversea | US | Its price service goes by where the visitor is, and GitHub is in the US |
+| Atlas, Four Seasons | US | One price for everyone, in US dollars |
 
 Tips are not looked at yet, and countries may differ in whether they are included.
 
 ## Luxury lines
 
-US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` back until they are approved for the site. "Window" is `OCEANVIEW`, an ordinary room with a balcony is `BALCONY`, everything larger is `SUITE`.
+The US prices are read every 4 hours with the others. `send.ts` keeps lines in `WAITING` back until they are approved for the site. "Window" is `OCEANVIEW`, an ordinary room with a balcony is `BALCONY`, everything larger is `SUITE`.
 
 | Line | The price | Also in it, as the line's site says |
 |---|---|---|
