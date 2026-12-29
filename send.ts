@@ -18,8 +18,8 @@ const MONTHS = 2;
  */
 const STANDS_IN: Record<string, string> = { msc: 'CA' };
 
-/** Read and saved, but not sent: the app does not know these lines yet, and its database refuses a line it does not know. */
-const WAITING = ['seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
+/** Read and saved, but not sent: amo has not approved these lines for the site yet. */
+const WAITING = ['azamara', 'cunard', 'explora', 'oceania', 'princess', 'viking', 'virgin-voyages'];
 
 export interface Item {
   line: string;
