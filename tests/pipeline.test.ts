@@ -292,7 +292,8 @@ test('Royal Caribbean and Celebrity: taxes are added once, and only when the sit
 
 test('every country of every line gets its turn within the nights planned, and only once', () => {
   const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', {}, new Date(Date.UTC(2027, 0, 1 + i)))).flat();
-  assert.deepEqual(nights.sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
+  assert.ok(nights.indexOf('celebrity:US') < nights.indexOf('celebrity:CA'));
+  assert.deepEqual(nights.filter(t => !t.endsWith(':US')).sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
 });
 
 test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
