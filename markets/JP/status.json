@@ -26,5 +26,19 @@
     "read": 3175,
     "message": "read 3175 of 3430",
     "lastGoodAt": "2026-12-29T07:06:05.716Z"
+  },
+  "cunard": {
+    "line": "cunard",
+    "market": "JP",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:24:53.535Z",
+    "finishedAt": "2026-12-29T21:26:33.002Z",
+    "sailings": 519,
+    "fares": 672,
+    "rejected": 0,
+    "expected": 519,
+    "read": 519,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:26:33.002Z"
   }
 }

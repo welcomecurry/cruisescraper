@@ -12,5 +12,47 @@
     "read": 6592,
     "message": null,
     "lastGoodAt": "2026-12-29T09:46:49.358Z"
+  },
+  "crystal": {
+    "line": "crystal",
+    "market": "FI",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:28:45.945Z",
+    "finishedAt": "2026-12-29T21:30:01.296Z",
+    "sailings": 300,
+    "fares": 691,
+    "rejected": 0,
+    "expected": 300,
+    "read": 300,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:30:01.296Z"
+  },
+  "holland-america": {
+    "line": "holland-america",
+    "market": "FI",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:26:55.473Z",
+    "finishedAt": "2026-12-29T21:27:32.416Z",
+    "sailings": 1172,
+    "fares": 4951,
+    "rejected": 0,
+    "expected": 2324,
+    "read": 2324,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:27:32.416Z"
+  },
+  "seabourn": {
+    "line": "seabourn",
+    "market": "FI",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:25:40.567Z",
+    "finishedAt": "2026-12-29T21:25:55.581Z",
+    "sailings": 838,
+    "fares": 1638,
+    "rejected": 0,
+    "expected": 1031,
+    "read": 1031,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:25:55.581Z"
   }
 }

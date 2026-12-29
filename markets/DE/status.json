@@ -82,5 +82,61 @@
     "read": 519,
     "message": null,
     "lastGoodAt": "2026-12-29T17:03:15.448Z"
+  },
+  "crystal": {
+    "line": "crystal",
+    "market": "DE",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:28:45.945Z",
+    "finishedAt": "2026-12-29T21:30:01.296Z",
+    "sailings": 300,
+    "fares": 691,
+    "rejected": 0,
+    "expected": 300,
+    "read": 300,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:30:01.296Z"
+  },
+  "explora": {
+    "line": "explora",
+    "market": "DE",
+    "status": "failed",
+    "startedAt": "2026-12-29T21:25:10.446Z",
+    "finishedAt": "2026-12-29T21:25:13.114Z",
+    "sailings": 0,
+    "fares": 0,
+    "rejected": 0,
+    "expected": null,
+    "read": null,
+    "message": "explorajourneys.com/bin/coveo/auth/token asked us to wait 30 minutes; only 0 sailings, expected at least 150",
+    "lastGoodAt": null
+  },
+  "holland-america": {
+    "line": "holland-america",
+    "market": "DE",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:26:55.473Z",
+    "finishedAt": "2026-12-29T21:27:32.416Z",
+    "sailings": 1172,
+    "fares": 4951,
+    "rejected": 0,
+    "expected": 2324,
+    "read": 2324,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:27:32.416Z"
+  },
+  "seabourn": {
+    "line": "seabourn",
+    "market": "DE",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:25:40.567Z",
+    "finishedAt": "2026-12-29T21:25:55.581Z",
+    "sailings": 838,
+    "fares": 1638,
+    "rejected": 0,
+    "expected": 1031,
+    "read": 1031,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:25:55.581Z"
   }
 }

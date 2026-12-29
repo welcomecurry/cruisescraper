@@ -96,5 +96,61 @@
     "read": 514,
     "message": null,
     "lastGoodAt": "2026-12-29T16:49:17.728Z"
+  },
+  "crystal": {
+    "line": "crystal",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:27:37.823Z",
+    "finishedAt": "2026-12-29T21:28:45.943Z",
+    "sailings": 300,
+    "fares": 691,
+    "rejected": 0,
+    "expected": 300,
+    "read": 300,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:28:45.943Z"
+  },
+  "explora": {
+    "line": "explora",
+    "market": "AU",
+    "status": "failed",
+    "startedAt": "2026-12-29T21:25:13.227Z",
+    "finishedAt": "2026-12-29T21:25:13.240Z",
+    "sailings": 0,
+    "fares": 0,
+    "rejected": 0,
+    "expected": null,
+    "read": null,
+    "message": "explorajourneys.com/au/en/journey.sitemap.xml asked us to wait 30 minutes; only 0 sailings, expected at least 150",
+    "lastGoodAt": null
+  },
+  "holland-america": {
+    "line": "holland-america",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:26:19.489Z",
+    "finishedAt": "2026-12-29T21:26:55.469Z",
+    "sailings": 1172,
+    "fares": 4946,
+    "rejected": 0,
+    "expected": 2324,
+    "read": 2324,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:26:55.469Z"
+  },
+  "seabourn": {
+    "line": "seabourn",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-29T21:25:26.275Z",
+    "finishedAt": "2026-12-29T21:25:40.565Z",
+    "sailings": 838,
+    "fares": 1638,
+    "rejected": 0,
+    "expected": 1031,
+    "read": 1031,
+    "message": null,
+    "lastGoodAt": "2026-12-29T21:25:40.565Z"
   }
 }
