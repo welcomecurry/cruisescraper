@@ -113,18 +113,27 @@ async function send(body: string, tries = 3): Promise<Response> {
   return send(body, tries - 1);
 }
 
-/** Starts the alerts once every line is in. A problem shows as a warning on the run and never fails it: calling again is safe. */
-async function checkAlerts(premiumOnly: boolean): Promise<void> {
+/** One call sends about 300 emails and says how many are left. The job may take 10 minutes in all. */
+const MOST_CALLS = 8;
+
+/** Starts the alerts once every line is in, and calls again while emails are left. A problem shows as a warning on the run and never fails it: calling again is safe. */
+export async function checkAlerts(premiumOnly: boolean, post: typeof fetch = fetch, token = () => identity(ALERTS_AUDIENCE)): Promise<void> {
   try {
-    const reply = await fetch(premiumOnly ? `${ALERTS}?for=premium` : ALERTS, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${await identity(ALERTS_AUDIENCE)}` },
-      signal: AbortSignal.timeout(90_000),
-    });
-    const text = (await reply.text()).slice(0, 300);
-    console.log(`alerts: ${reply.status} ${text}`);
-    if (!reply.ok) console.log(`::warning::Price alerts were not checked (${reply.status})`);
-    else if ((JSON.parse(text) as { held: string[] }).held.length) console.log(`::warning::Many fares fell at once, so alerts wait a night: ${text}`);
+    for (let call = 1; call <= MOST_CALLS; call++) {
+      const reply = await post(premiumOnly ? `${ALERTS}?for=premium` : ALERTS, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${await token()}` },
+        signal: AbortSignal.timeout(90_000),
+      });
+      const text = await reply.text();
+      console.log(`alerts: ${reply.status} ${text.slice(0, 300)}`);
+      if (!reply.ok) return console.log(`::warning::Price alerts were not checked (${reply.status})`);
+      const { held, email } = JSON.parse(text) as { held: string[]; email?: 'off' | { sent: number; left: number } };
+      if (held.length) console.log(`::warning::Many fares fell at once, so alerts wait a night: ${text.slice(0, 300)}`);
+      // without one sent, the next call would do no better
+      if (typeof email !== 'object' || !email.left || !email.sent) return;
+      if (call === MOST_CALLS) console.log(`::warning::${email.left} alert emails were not sent in time`);
+    }
   } catch (e) {
     console.log(`::warning::Price alerts were not checked: ${(e as Error).message}`);
   }

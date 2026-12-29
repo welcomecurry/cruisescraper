@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { lineToSend, readsToSend, toSend } from '../send.ts';
+import { checkAlerts, lineToSend, readsToSend, toSend } from '../send.ts';
 
 test('sends the current fares and the newest two months of price changes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'send-'));
@@ -57,4 +57,17 @@ test('reports every read of the last two weeks, failed ones too, with the messag
     { line: 'msc', market: 'CA', at: '2026-12-31T05:00:00.000Z', status: 'partial', sailings: 2, fares: 4, message: null },
   ]);
   rmSync(dir, { recursive: true });
+});
+
+test('asks for the alerts again while emails are left, and stops when none get through', async () => {
+  const calls = async (answers: object[]) => {
+    let n = 0;
+    const post = (async () => Response.json({ held: [], ...answers[Math.min(n++, answers.length - 1)] })) as typeof fetch;
+    await checkAlerts(false, post, async () => 'token');
+    return n;
+  };
+  assert.equal(await calls([{ email: 'off' }]), 1);
+  assert.equal(await calls([{ email: { sent: 300, failed: 0, left: 300 } }, { email: { sent: 300, failed: 0, left: 0 } }]), 2);
+  assert.equal(await calls([{ email: { sent: 0, failed: 9, left: 50 } }]), 1);
+  assert.equal(await calls([{ email: { sent: 1, failed: 0, left: 50 } }]), 8);
 });
