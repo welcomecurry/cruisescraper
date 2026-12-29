@@ -10,7 +10,7 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
 import { plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { readCatalogue, roomFares } from '../lib/royal-group.ts';
+import { agrees, readCatalogue, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -135,8 +135,8 @@ test('Carnival reads on until a page adds nothing new', async t => {
 });
 
 test('each source is read into the shared shape', () => {
-  assert.deepEqual(roomFares(celebrity, [{ code: 'aqua', pricing: { amount: 900 } }, { code: 'SPA', pricing: { amount: 1 } }]),
-    [{ cabin: 'BALCONY', price: 900 }]);
+  assert.deepEqual(searchFares(celebrity, [{ stateroomClass: { id: 'AQUA' }, price: { value: 900, currency: { code: 'USD' } } }, { stateroomClass: { id: 'SPA' }, price: { value: 1 } }]),
+    [{ cabin: 'BALCONY', price: 900, currency: 'USD' }]);
   const [n] = ncl('GEM7TPA', { itineraryDetails: { title: 'T' }, pricingStateRooms: [
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'INSIDE', status: 'AVAILABLE', combinedPrice: 700, currencyCode: 'USD' },
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'BALCONY', status: 'SOLD_OUT', combinedPrice: 1 },
@@ -257,4 +257,13 @@ test('Disney: the price for two is halved, and rooms that are gone or special ar
     travelParties: { 0: [room('DW-INSIDE', 1615.76), room('DW-SUITE', 5000, { available: false, price: {} }), room('DW-OUTSIDE', 1, { accessible: true })] },
   });
   assert.deepEqual([s.departurePort, s.fares], ['San Diego', [{ cabin: 'INTERIOR', price: 807.88, currency: 'USD' }]]);
+});
+
+test('Royal Caribbean: a price is compared with the same date, not the first one in the answer', () => {
+  const day = (sailDate: string, amount: number) => ({ sailDate, packageCode: 'P', rooms: [{ code: 'BALCONY', pricing: { amount } }] });
+  const answer = { sailings: [day('2027-01-22', 338.56), day('2027-04-30', 416.76)] };
+  const of = (sailDate: string, price: number) => raw({ code: 'P', sailDate, fares: [{ cabin: 'BALCONY', price }] });
+  assert.equal(agrees(celebrity, of('2027-04-30', 416.76), answer), true);
+  assert.equal(agrees(celebrity, of('2027-04-30', 338.56), answer), false);
+  assert.equal(agrees(celebrity, of('2027-06-01', 338.56), answer), null);
 });

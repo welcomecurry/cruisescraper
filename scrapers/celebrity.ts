@@ -17,6 +17,7 @@ export const site: RoyalSite = {
 export default {
   line: 'celebrity', markets: OTHER_MARKETS,
   minSailings: market => market === 'US' ? 300 : 60, // Ireland is only offered some of the cruises
+  priceBasis: 'lowest price of the sailing date', // before 2026-12-29 it was often another date's
   taxesIncluded: market => market === 'IT' ? null : true,
   scrape: ctx => scrapeRoyalSite(site, ctx),
 } satisfies Scraper;
