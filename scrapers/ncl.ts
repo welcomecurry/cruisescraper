@@ -22,7 +22,7 @@ export function shipFromCode(code: string): string | null {
 }
 
 /** Cruise plus hotel nights and tours on land. The cruise alone is listed separately, and the prices do not compare. */
-export const isCruisetour = (code: string) => code.includes('CRUISETOUR');
+export const isCruisetour = (code: string, title?: string) => /CRUISET|^[NS]B/.test(code) || /cruise ?tour/i.test(title ?? '');
 
 export function parseItinerary(code: string, data: any): RawSailing[] {
   const it = data?.itineraryDetails ?? {};
@@ -52,7 +52,7 @@ export default {
     for (let offset = 0; offset < total; offset += PAGE) {
       const json = await fetchJson(`${API}/search?guests=2&limit=${PAGE}&offset=${offset}`, { headers: HEADERS });
       total = json?.total ?? 0;
-      for (const it of json?.itineraries ?? []) if (it.code) (isCruisetour(it.code) ? tours : codes).add(it.code);
+      for (const it of json?.itineraries ?? []) if (it.code) (isCruisetour(it.code, it.title) ? tours : codes).add(it.code);
       await sleep(400);
     }
     ctx.log(`${codes.size + tours.size} of ${total} itineraries listed, ${tours.size} with land tours left out`);
@@ -60,7 +60,7 @@ export default {
     let read = 0;
     const done = await eachLimit([...codes], 3, 300, async code => {
       const data = await fetchJson(`${API}/sailings/${code}?guests=2`, { headers: HEADERS, allowMissing: true });
-      if (data) parseItinerary(code, data).forEach(ctx.add);
+      if (data && !isCruisetour(code, data.itineraryDetails?.title)) parseItinerary(code, data).forEach(ctx.add);
       if (++read % 100 === 0) ctx.log(`${read} itineraries read`);
     }, ctx.outOfTime);
     ctx.coverage(done + tours.size, total);

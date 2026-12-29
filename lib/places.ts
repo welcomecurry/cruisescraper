@@ -42,7 +42,7 @@ const STATES: Record<string, string> = {
 const PORTS: Record<string, string> = Object.fromEntries(`
 Amsterdam, Netherlands|Athens, Greece=piraeus|Auckland, New Zealand|Bali, Indonesia=benoa|Baltimore, MD|Baltra, Galapagos=baltra island
 Barcelona, Spain|Basel, Switzerland|Boston, MA|Brisbane, Australia|Brussels, Belgium|Budapest, Hungary|Buenos Aires, Argentina
-Cape Liberty, NJ=bayonne|Cartagena, Colombia|Colón, Panama|Copenhagen, Denmark|Fort Lauderdale, FL=port everglades|Galveston, TX
+Dover, England|Rotterdam, Netherlands|Cape Liberty, NJ=bayonne|Cartagena, Colombia|Colón, Panama|Copenhagen, Denmark|Fort Lauderdale, FL=port everglades|Galveston, TX
 Hong Kong|Honolulu, HI=oahu|Istanbul, Turkey|Jacksonville, FL|Lisbon, Portugal|Long Beach, CA|Los Angeles, CA=san pedro|Miami, FL|New Orleans, LA
 New York, NY=new york city,brooklyn,manhattan|Nuremberg, Germany|Port Canaveral, FL=orlando|Papeete, Tahiti|Philadelphia, PA|Québec City, Canada
 Regensburg, Germany|Reykjavik, Iceland|Rome, Italy=civitavecchia|San Diego, CA|San Francisco, CA|San Juan, Puerto Rico|Santiago, Chile=valparaiso,san antonio
