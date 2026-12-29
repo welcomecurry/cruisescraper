@@ -16,29 +16,29 @@
   "celebrity": {
     "line": "celebrity",
     "market": "ES",
-    "status": "partial",
-    "startedAt": "2026-12-29T06:44:54.157Z",
-    "finishedAt": "2026-12-29T06:45:35.737Z",
-    "sailings": 222,
-    "fares": 661,
+    "status": "ok",
+    "startedAt": "2026-12-29T10:02:19.484Z",
+    "finishedAt": "2026-12-29T10:17:21.697Z",
+    "sailings": 1790,
+    "fares": 6195,
     "rejected": 0,
-    "expected": 750,
-    "read": 750,
-    "message": "www.celebritycruises.com/itinerary/api/v1/sailings refused the request (403)",
-    "lastGoodAt": null
+    "expected": 2227,
+    "read": 2227,
+    "message": null,
+    "lastGoodAt": "2026-12-29T10:17:21.697Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
     "market": "ES",
     "status": "ok",
-    "startedAt": "2026-12-29T06:47:23.034Z",
-    "finishedAt": "2026-12-29T06:52:33.600Z",
-    "sailings": 3251,
-    "fares": 12618,
+    "startedAt": "2026-12-29T10:12:39.200Z",
+    "finishedAt": "2026-12-29T10:22:52.348Z",
+    "sailings": 3232,
+    "fares": 12531,
     "rejected": 0,
-    "expected": 3432,
-    "read": 3432,
+    "expected": 3414,
+    "read": 3414,
     "message": null,
-    "lastGoodAt": "2026-12-29T06:52:33.600Z"
+    "lastGoodAt": "2026-12-29T10:22:52.348Z"
   }
 }
