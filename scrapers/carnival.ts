@@ -23,6 +23,7 @@ export function parseItinerary(it: any): RawSailing[] {
 export default {
   line: 'carnival',
   minSailings: 700,
+  taxesIncluded: true, // the search page says "Taxes and fees are included"
   async scrape(ctx) {
     // The answer does not reliably say how many pages there are, so read until a page adds nothing new.
     const seen = new Set<string>();

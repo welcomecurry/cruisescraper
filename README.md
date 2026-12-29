@@ -14,14 +14,14 @@ Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright in
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - `.github/workflows/scrape.yml` runs every line at 04:00 UTC and commits the result to the `data` branch.
-- Fares are per person, two sharing, in cents. Whether tax is included differs by site and is not yet confirmed.
+- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity and Holland America, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
 
 ## The `data` branch
 
 | File | Holds |
 |---|---|
 | `latest/<line>.json` | Current sailings and the cheapest fare per cabin type |
-| `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents]`, one row per change. `null` means no longer offered |
+| `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents]`, one row per change. `null` means no longer offered. Starts again when the line's `priceBasis` changes |
 | `status.json` | Last run, last good read and any problem, per line |
 
 ## Rules for reliability

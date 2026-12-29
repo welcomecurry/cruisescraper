@@ -52,6 +52,10 @@ export interface LineFile {
   line: string;
   market: string;
   checkedAt: string;
+  /** True when the line's own site says its prices include taxes and fees. Null when that is not confirmed. */
+  taxesIncluded: boolean | null;
+  /** Which of the site's prices this is. When it changes, history starts again: the two do not compare. */
+  priceBasis: string | null;
   sailings: Sailing[];
 }
 
@@ -83,5 +87,7 @@ export interface Scraper {
   line: string;
   /** Fewer sailings than this means the read went wrong. */
   minSailings: number;
+  taxesIncluded?: boolean;
+  priceBasis?: string;
   scrape: (ctx: Context) => Promise<void>;
 }
