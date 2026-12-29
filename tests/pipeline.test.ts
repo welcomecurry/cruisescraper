@@ -112,7 +112,7 @@ test('Royal Caribbean reads every page', async t => {
 });
 
 test('Holland America pages until it has them all', async t => {
-  const docs = Array.from({ length: 120 }, (_, i) => ({ cruiseId: `H${i}`, departDate: '2099-01-01', price_USD_IN_anonymous_d: 900 }));
+  const docs = Array.from({ length: 120 }, (_, i) => ({ cruiseId: `H${i}`, departDate: '2099-01-01', price_USD_IN_RESTRICTED_d: 900 }));
   t.mock.method(globalThis, 'fetch', async (u: string) => {
     const q = new URL(u).searchParams, at = Number(q.get('start'));
     return Response.json({ response: { numFound: 120, docs: docs.slice(at, at + Number(q.get('rows'))) } });
@@ -145,7 +145,7 @@ test('each source is read into the shared shape', () => {
   assert.ok(isCruisetour('HNLCRUISETOUR27PRIDE_AMER7HNL') && !isCruisetour('PRIDE_AMER7HNL'));
   assert.ok(isCruisetour('SBDENALIEXBLIS2') && isCruisetour('ROMECRUISETOR34') && isCruisetour('X7', 'Denali Cruisetour'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
-  assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_anonymous_d: 5 }).fares.filter(f => f.price).length, 1);
+  assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_RESTRICTED_d: 5, price_USD_IN_anonymous_d: 9 }).fares.filter(f => f.price).length, 1);
   assert.ok(parseHit({ objectID: 'M', price: 300 }).fares.every(f => f.price === undefined), 'a bare from price is not an inside fare');
   assert.equal(cabinType('Mega RockStar Quarters'), 'SUITE');
 });
@@ -187,4 +187,15 @@ test('publishing: history only on change, failures keep good data', async () => 
   publish(dir, await runScraper(scraper([raw()]), at('2027-01-04')));
   assert.deepEqual(history('2027-01').at(-1), ['2027-01-04', 'x:B2:2027-03-01', 'INTERIOR', 'USD', null]);
   assert.ok(existsSync(join(dir, 'status.json')));
+});
+
+test('reading a different price starts history again, with no false price change', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fares-'));
+  const rows = () => readFileSync(join(dir, 'history/x/2026-12.ndjson'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  publish(dir, await runScraper(scraper([raw(), raw({ code: 'B2' })]), at('2026-12-29')));
+  const lower = scraper([raw({ fares: [{ cabin: 'INTERIOR', price: 400 }] })], 'cut short');
+  publish(dir, await runScraper({ ...lower, priceBasis: 'lowest' }, at('2026-12-30')));
+  assert.deepEqual(rows(), [['2026-12-30', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 40000]]);
+  const kept = JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings.find((s: { code: string }) => s.code === 'B2');
+  assert.deepEqual(kept.fares, [], 'a sailing not read again has no price of the new kind');
 });

@@ -4,6 +4,7 @@
  *   2. The itinerary service prices one sailing.
  * The search can also return prices, but on 2026-12-29 they differed from the sailing's own page in 5 of 11
  * Celebrity checks, by up to 24%, so they are not used.
+ * Its answer says includesTaxesAndFees: true (6 of 6 sailings on the same day, three per brand).
  * The first version of these scrapers never asked for page 2, so it stopped at about 70 sailings.
  */
 import { randomUUID } from 'node:crypto';

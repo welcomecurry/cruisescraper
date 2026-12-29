@@ -11,4 +11,4 @@ export const site: RoyalSite = {
   ],
 };
 
-export default { line: 'celebrity', minSailings: 300, scrape: ctx => scrapeRoyalSite(site, ctx) } satisfies Scraper;
+export default { line: 'celebrity', minSailings: 300, taxesIncluded: true, scrape: ctx => scrapeRoyalSite(site, ctx) } satisfies Scraper;
