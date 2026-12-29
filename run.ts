@@ -9,12 +9,9 @@ import { runScraper } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
 export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
-/**
- * Virgin's site shows a maintenance page. Keep trying it, without failing the run and sending an email every day.
- * Remove it from here once Virgin has saved fares, so that a later failure is reported.
- */
-const MAY_FAIL = ['virgin-voyages'];
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'explora'];
+/** Lines whose failure does not fail the run, for one whose site is down for long. */
+const MAY_FAIL: string[] = [];
 
 /** All lines and countries share this time. What has not started by then is left for another night. */
 const END = Date.now() + Number(process.env.BUDGET_MINUTES ?? 45) * 60_000;

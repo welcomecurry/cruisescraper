@@ -1,0 +1,72 @@
+/**
+ * Cunard: its search lists every voyage, and its price service gives the price of each room type of one voyage.
+ * Both say per country if taxes and fees are in the price (`taxAndFeesCombined`).
+ */
+import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from '../lib/http.ts';
+import { MARKETS, type Market } from '../lib/markets.ts';
+import type { Cabin, RawFare, RawSailing, Scraper } from '../lib/types.ts';
+
+const SITE = 'https://www.cunard.com';
+/** The countries Cunard has a site for. */
+const LOCALES: Partial<Record<Market, string>> = { US: 'en_US', GB: 'en_GB', AU: 'en_AU', DE: 'de_DE' };
+
+/** Some voyages in the search have only the ship's code. */
+const SHIPS: Record<string, string> = { QM: 'Queen Mary 2', QA: 'Queen Anne', QE: 'Queen Elizabeth', QV: 'Queen Victoria' };
+
+export function cabinFor(name: string): Cabin | null {
+  if (/inside/i.test(name)) return 'INTERIOR';
+  if (/ocean ?view/i.test(name)) return 'OCEANVIEW';
+  if (/balcony/i.test(name)) return 'BALCONY';
+  return /grill|suite/i.test(name) ? 'SUITE' : null;
+}
+
+/** Cabins for one person, and prices that force a flight on you, are not the price for two sharing. 0 is not on sale. */
+export const parsePrices = (data: any): RawFare[] => (data.roomTypes ?? []).flatMap((room: any) => {
+  const cabin = cabinFor(room.name ?? '');
+  const prices = (room.categories ?? []).filter((c: any) => !/single|solo/i.test(c.name)).flatMap((c: any) => c.price ?? [])
+    .filter((p: any) => p.price > 0 && !p.flight?.flightRequired).map((p: any) => p.price + (data.taxAndFeesCombined ? 0 : p.tax ?? 0));
+  return cabin && prices.length ? [{ cabin, price: Math.min(...prices), currency: data.currencyCode }] : [];
+});
+
+/** The search names its ports in the list for its port filter. Days at sea are not in it. */
+export const portNames = (page: any): Map<string, string> => new Map(
+  (page.filterList ?? []).filter((f: any) => f.type === 'portOfCalls').flatMap((f: any) => f.attributes?.options ?? []).map((o: any) => [o.code, o.name]));
+
+export function parseVoyage(hit: any, data: any, locale: string, names: Map<string, string>): RawSailing {
+  const stops: string[] = (hit.arrivalTimeAtPortIds ?? []).map((s: string) => s.split('#@#')[1]);
+  const ports = stops.flatMap(code => names.get(code) ?? []);
+  return {
+    code: hit.cruiseCode, sailDate: hit.departureDate, returnDate: hit.arrivalDate, nights: Number(hit.duration), ship: hit.shipName ?? SHIPS[hit.shipId ?? data?.shipCode],
+    itinerary: String(hit.cruiseShortName ?? '').replace(/\s*\(\w+\)$/, ''),
+    departurePort: hit.departurePortName, departurePortCode: stops[0],
+    ports: ports.filter((name, i) => name !== ports[i - 1]),
+    bookingUrl: `${SITE}/${locale.toLowerCase().replace('_', '-')}/find-a-cruise/${hit.itineraryId}/${hit.cruiseCode}`,
+    fares: hit.isSoldOut || !data?.isSellable ? [] : parsePrices(data),
+  };
+}
+
+export default {
+  line: 'cunard',
+  minSailings: 200,
+  markets: Object.keys(LOCALES) as Market[],
+  taxesIncluded: true,
+  priceBasis: 'lowest public fare per room type',
+  async scrape(ctx) {
+    const locale = LOCALES[ctx.market]!;
+    const headers = { brand: 'cunard', locale, country: ctx.market, currencyCode: MARKETS[ctx.market].currency };
+    const hits: any[] = [], names = new Map<string, string>();
+    for (let total = 1; hits.length < total;) {
+      const page = await fetchJson(`${SITE}/search/cunard_${locale}/cruisesearch?rows=100&start=${hits.length}`, { headers });
+      if (!page?.searchResults?.length) throw new UnexpectedResponseError(`the search gave ${hits.length} of ${total} voyages`);
+      total = Number(page.results);
+      hits.push(...page.searchResults);
+      for (const [code, name] of portNames(page)) names.set(code, name);
+      await sleep(500);
+    }
+    const read = await eachLimit(hits, 3, 250, async hit => {
+      const answer = await fetchJson(`${SITE}/api/v2/price/cruise/${hit.cruiseCode}`, { headers, allowMissing: true });
+      ctx.add(parseVoyage(hit, answer?.data, locale, names));
+    }, ctx.outOfTime);
+    ctx.coverage(read, hits.length);
+  },
+} satisfies Scraper;

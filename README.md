@@ -8,20 +8,20 @@ node publish.ts out data      # merge results into data/
 npm test && npm run typecheck
 ```
 
-Needs Node 22.18 or newer. Disney, MSC, Virgin, Silversea and Atlas also need `npm ci && npx playwright install chromium`.
+Needs Node 22.18 or newer. Disney, MSC, Silversea and Atlas also need `npm ci && npx playwright install chromium`.
 
 ## How it works
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
 - Three workflows read fares and commit them to the `data` branch. `plan.ts` holds what each one reads:
-  - `scrape.yml`, 04:00 UTC: US fares of every line, about 4 minutes.
-  - `check.yml`, every 4 hours in between: the same lines again, without MSC and Virgin. A miss is only a warning, and a line that failed rests until the nightly read.
+  - `scrape.yml`, 04:00 UTC: US fares of every line, about 14 minutes, because Princess has a page per cruise.
+  - `check.yml`, every 4 hours in between: the same lines again, without MSC. A miss is only a warning, and a line that failed rests until the nightly read.
   - `countries.yml`, every night at 05:30 UTC: a sixth of the other countries, so each is read every sixth night. Royal Caribbean and Celebrity read their US prices again first, so both are from the same hour. All of them take over an hour, because Royal Caribbean needs about 1,100 requests per country. A miss is only a warning.
 - GitHub's own schedule cannot be relied on: it had started nothing here by 2026-12-29 14:00 UTC. `timer.sql` starts the same workflows from the app's Supabase database, once it is installed there with a GitHub token. Each has spare start times. `started.json` on the `data` branch says when each last read, and the spare starts then do nothing.
 - The schedule has to fit GitHub's free 2,000 minutes a month, which the tests of pull requests also use. amo chose that over paying for hourly reads on 2026-12-29.
 - Royal Caribbean and Celebrity: US prices come from their search, in about 20 requests, and 24 of them are compared with the itinerary service first. The search has US prices only, so other countries use the itinerary service. It answers with every date of a cruise: always pick the price by date.
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
-- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney, Norwegian, Seabourn, Silversea, Crystal and Atlas, checked on their sites on 2026-12-29.
+- Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity, Holland America, Disney, Norwegian, Seabourn, Silversea, Crystal, Atlas, Azamara, Cunard, Princess and Virgin, checked on their sites on 2026-12-29.
 
 ## The `data` branch
 
@@ -54,6 +54,8 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | MSC | CA AU NZ BE NL DK FI NO SE | The US, UK, German, Austrian, Swiss and Irish sites refuse the visit (401) |
 | Carnival | US AU | The UK site shows no prices, and Canada gets the US ones |
 | Disney | US GB DE | The other EU addresses show US dollars. Canada and Australia show the US price converted |
+| Azamara | US CA GB IE DE FR IT AU ES BR DK FI NO NZ SE | An edition and currency per country |
+| Cunard | US GB AU DE | |
 | Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
 
 Tips are not looked at yet, and countries may differ in whether they are included.
@@ -74,12 +76,23 @@ US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` 
 
 `lib/places.ts` gives regions and departure ports one name across lines. Add a port there when a site only gives the city.
 
+## Lines read page by page
+
+Added on 2026-12-29. These sites refuse an automated browser, but give their published pages and services to a scraper that says what it is.
+
+| Line | Where the prices come from | In the price |
+|---|---|---|
+| Azamara | Each cruise's page, from its sitemap | Taxes, fees |
+| Cunard | Its search, and its price service per voyage. The search can lag behind | Taxes, fees (US). Each country states its own |
+| Princess | What each cruise's page states for search engines. 1,042 pages, 13 minutes | Taxes, fees |
+| Virgin | The service behind its booking pages. The total is for two, so halved | Taxes, fees |
+| Explora | Its journey search, one price per journey. All rooms are suites | Tips, drinks. Taxes are not mentioned there, so `taxesIncluded` is `null` |
+
+Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
+
 ## Not running
 
-- `princess.ts` relies on cookies copied from a browser session, and is not scheduled. Princess's pages answer "This request cannot be served" to an ordinary automated browser.
-- `virgin-voyages.ts` is tried daily but finds a maintenance page (2026-12-29). Until it works, its failure does not fail the run.
-- `viking.ts` and `princess.ts` still use the old Buildpad code. Viking's US, UK and Australian sites answer 403 (2026-12-29).
-- No scraper, because every page tried on 2026-12-29 refused an ordinary automated browser: Cunard (US, UK, Australia, Germany), Oceania (US, UK, Australia) and Azamara (US, UK, Australia).
-- Explora's home page opens, but its cruise search answers "You are being rate limited" to the first visit. Ritz-Carlton shows the first 6 of its 254 voyages and refuses the rest.
+- `viking.ts` still uses the old Buildpad code. All of Viking's sites answer 403, even for `robots.txt` (2026-12-29).
+- Ritz-Carlton refuses. amo left it out on 2026-12-29.
 
 `server.js`, `src/`, `index.html` and `dist/` are the old Buildpad tracker. The scrapers no longer send data to it.
