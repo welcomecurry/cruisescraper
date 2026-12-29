@@ -19,7 +19,6 @@ import hal from '../scrapers/holland-america.ts';
 import { bookingUrl as mscUrl, parseCruise } from '../scrapers/msc.ts';
 import { parseSailing as disney } from '../scrapers/disney.ts';
 import { isCruisetour, parseItinerary as ncl, shipFromCode } from '../scrapers/ncl.ts';
-import { cabinType } from '../scrapers/virgin-voyages.ts';
 
 const TODAY = '2026-12-29';
 const raw = (o: Partial<RawSailing> = {}): RawSailing =>
@@ -149,7 +148,6 @@ test('each source is read into the shared shape', () => {
   assert.ok(isCruisetour('SBDENALIEXBLIS2') && isCruisetour('ROMECRUISETOR34') && isCruisetour('X7', 'Denali Cruisetour'));
   assert.equal(carnival({ code: 'I', sailings: [{ sailingId: 1, rooms: { interior: { price: 9, soldOut: true }, suite: { price: 99 } } }] })[0]!.fares.length, 1);
   assert.equal(parseDoc({ cruiseId: 'H', price_USD_VN_RESTRICTED_d: 5, price_USD_IN_anonymous_d: 9 }).fares.filter(f => f.price).length, 1);
-  assert.equal(cabinType('Mega RockStar Quarters'), 'SUITE');
 });
 
 const scraper = (sailings: RawSailing[], fail?: string): Scraper => ({

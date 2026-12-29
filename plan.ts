@@ -6,9 +6,9 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
-/** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. Virgin has never worked. */
-const ONCE = ['msc:CA', 'virgin-voyages'];
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'princess', 'virgin-voyages'];
+/** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. */
+const ONCE = ['msc:CA'];
 
 /**
  * Other countries. One country of Royal Caribbean takes 5 minutes, so all of them take over an hour. GitHub's free
@@ -22,6 +22,8 @@ export const COUNTRIES: Record<string, Market[]> = {
   msc: ['AU', 'NZ', 'BE', 'NL', 'DK', 'FI', 'NO', 'SE'],
   carnival: ['AU'],
   disney: ['GB', 'DE'],
+  azamara: ['CA', 'GB', 'IE', 'DE', 'FR', 'IT', 'AU', 'ES', 'BR', 'DK', 'FI', 'NO', 'NZ', 'SE'],
+  cunard: ['GB', 'AU', 'DE'],
 };
 
 /** Their US prices are read again just before the other countries', so that both are from the same hour. It takes a minute. */
