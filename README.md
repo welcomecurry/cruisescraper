@@ -1,6 +1,6 @@
 # Cruise fare scrapers
 
-Reads fares from cruise line sites every night, for the US and other countries, and saves them as files. The OceanScanner app loads the US ones.
+Reads fares from cruise line sites every night, for the US and other countries, and saves them as files. The OceanScanner app loads them.
 
 ```
 node run.ts carnival ncl:GB   # US fares of one line, UK fares of another, into out/
@@ -30,7 +30,7 @@ Needs Node 22.18 or newer. Disney, MSC and Virgin also need `npm ci && npx playw
 | `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents, UTC time]`, one row per change. Rows before 2026-12-29 04:00 have no time. `null` means no longer offered. Starts again when the line's `priceBasis` changes |
 | `checks/<line>/<month>.ndjson` | `[when, status, sailings, fares, changes]`, one row per read: when unchanged prices were confirmed |
 | `status.json` | Last run, last good read and any problem, per line |
-| `markets/<country>/` | The same files for each country outside the US. The app does not read them yet |
+| `markets/<country>/` | The same files for each country outside the US. `send.ts` sends them after the US ones. MSC has no US prices, so Canada leads it: nothing of MSC is sent until Canada was read |
 
 ## Rules for reliability
 
