@@ -1,6 +1,6 @@
 name: Price check
 
-# US fares of the quick lines, between the nightly reads. "Send fares to the app" runs after it, without price alerts.
+# US fares again, every 4 hours between the nightly reads. "Send fares to the app" runs after it, without price alerts.
 on:
   schedule:
     - cron: '10 0,8,12,16,20 * * *'
@@ -17,4 +17,4 @@ jobs:
   read:
     uses: ./.github/workflows/read.yml
     with:
-      targets: fast
+      targets: between

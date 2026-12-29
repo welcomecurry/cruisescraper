@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       targets:
-        description: nightly, fast, countries, or arguments for run.ts
+        description: nightly, between, countries, or arguments for run.ts
         type: string
         required: true
 
@@ -41,13 +41,13 @@ jobs:
         env:
           BUDGET_MINUTES: '40'
           TARGETS: ${{ steps.plan.outputs.targets }}
-          WARN_ONLY: ${{ inputs.targets == 'fast' }}
+          WARN_ONLY: ${{ inputs.targets == 'between' }}
       - if: ${{ !cancelled() && steps.plan.outputs.targets != '' }}
         name: Merge with the saved data
         run: |
           set -o pipefail
           node publish.ts out data | tee -a "$GITHUB_STEP_SUMMARY"
-        env: { WARN_ONLY: "${{ inputs.targets == 'fast' }}" }
+        env: { WARN_ONLY: "${{ inputs.targets == 'between' }}" }
       # Test runs from other branches show the summary but save nothing.
       - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.plan.outputs.targets != '' }}
         name: Save

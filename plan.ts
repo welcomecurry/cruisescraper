@@ -1,24 +1,23 @@
 /** node plan.ts <plan or targets> [status.json]: prints what to read, as arguments for run.ts. */
 import { existsSync, readFileSync } from 'node:fs';
-import { marketOfTheNight } from './lib/markets.ts';
+import { OTHER_MARKETS } from './lib/markets.ts';
 
-/** Lines that answer in a few requests, so they can be read many times a day. */
-const FAST = ['carnival', 'ncl', 'holland-america'];
-const NIGHTLY = ['royal-caribbean', 'celebrity', ...FAST, 'disney', 'virgin-voyages'];
+const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney'];
+/** Tried once a night only, because it has never worked. */
+const HOPEFUL = ['virgin-voyages'];
 
-export function plan(name: string, now: Date, status: Record<string, { status: string }> = {}): string[] {
-  if (name === 'nightly') return NIGHTLY;
+export function plan(name: string, status: Record<string, { status: string }> = {}): string[] {
+  if (name === 'nightly') return [...LINES, ...HOPEFUL];
   // A line that refused or failed gets a rest until the nightly read, instead of more requests.
-  if (name === 'fast') return FAST.filter(line => status[line]?.status !== 'failed');
+  if (name === 'between') return LINES.filter(line => status[line]?.status !== 'failed');
   if (name === 'countries') {
-    const turn = marketOfTheNight(now);
-    return [`royal-caribbean:${turn}`, `celebrity:${turn}`, ...['CA', 'GB', 'DE', 'FR', 'IT', 'AU'].map(m => `ncl:${m}`),
-      'carnival:AU', 'disney:GB', 'disney:DE'];
+    return [...['royal-caribbean', 'celebrity'].flatMap(line => OTHER_MARKETS.map(m => `${line}:${m}`)),
+      ...['CA', 'GB', 'DE', 'FR', 'IT', 'AU'].map(m => `ncl:${m}`), 'carnival:AU', 'disney:GB', 'disney:DE'];
   }
   return name.split(/\s+/).filter(Boolean);
 }
 
 if (import.meta.main) {
   const [name = '', file = ''] = process.argv.slice(2);
-  console.log(plan(name, new Date(), existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}).join(' '));
+  console.log(plan(name, existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}).join(' '));
 }

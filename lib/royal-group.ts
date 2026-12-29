@@ -4,11 +4,13 @@
  *
  * The itinerary page has a second service, which answers with every date of a cruise, whatever date is asked for. Until
  * 2026-12-29 the first date in that answer was taken for the one asked for, so most cruises with several dates showed
- * one price for all of them. Matched by date, both services agreed on 111 of 112 balcony prices. So the search is what
- * is saved, and a sample of it is checked against the itinerary service on every run.
+ * one price for all of them. Matched by date, both services agreed on 111 of 112 balcony prices.
+ *
+ * So US prices come from the search, about 20 requests, and a sample is checked against the itinerary service on every
+ * run. The search has US prices only, whatever country it is asked for, so other countries use the itinerary service.
  */
 import { randomUUID } from 'node:crypto';
-import { fetchJson, sleep, UnexpectedResponseError } from './http.ts';
+import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from './http.ts';
 import { MARKETS, type Market } from './markets.ts';
 import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
 
@@ -17,7 +19,7 @@ export interface RoyalSite {
   brand: string;
   /** Room code prefix to cabin type. */
   cabins: [string, Cabin][];
-  /** Countries where the site says for some sailings that taxes are left out, so nothing is claimed. */
+  /** Countries where the site's own tax flag does not fit its prices. */
   taxUnclear?: readonly Market[];
 }
 
@@ -62,10 +64,21 @@ function lowest(site: RoyalSite, rooms: [unknown, unknown][]): Map<Cabin, number
   return low;
 }
 
+const dayOf = (v: unknown) => String(v ?? '').slice(0, 10);
+
+/** Every date of the cruise that the itinerary service knows, or null when the country is not offered it. */
+function askItinerary(site: RoyalSite, market: Market, sailing: RawSailing): Promise<any> {
+  const { iso3, currency } = MARKETS[market];
+  const params = new URLSearchParams({
+    packageCode: sailing.code, sailDate: dayOf(sailing.sailDate), adults: '2', children: '0',
+    countryCode: iso3, currencyCode: currency, languageCode: 'en', officeCode: 'MIA',
+  });
+  return fetchJson(`https://${site.host}/itinerary/api/v1/sailings?${params}`, { headers: { Referer: `https://${site.host}` }, allowMissing: true });
+}
+
 /** Whether the itinerary service shows the same prices for this sailing. Null when it does not have the date. */
 export function agrees(site: RoyalSite, sailing: RawSailing, answer: any): boolean | null {
-  const day = String(sailing.sailDate).slice(0, 10);
-  const detail = (answer?.sailings ?? []).find((d: any) => d.sailDate?.startsWith(day) && (!d.packageCode || d.packageCode === sailing.code));
+  const detail = (answer?.sailings ?? []).find((d: any) => dayOf(d.sailDate) === dayOf(sailing.sailDate) && d.packageCode === sailing.code);
   if (!detail) return null;
   const page = lowest(site, (detail.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]));
   const search = new Map<Cabin, number>();
@@ -74,7 +87,6 @@ export function agrees(site: RoyalSite, sailing: RawSailing, answer: any): boole
 }
 
 export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
-  const { currency } = MARKETS[ctx.market];
   const session = randomUUID();
   const cruises = new Map<string, any>();
   let total = Infinity;
@@ -84,7 +96,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
       method: 'POST',
       headers: {
         'Content-Type': 'application/json', Origin: `https://${site.host}`, Referer: `https://${site.host}/cruises`,
-        'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': ctx.market, 'x-currency-code': currency,
+        'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': 'US', 'x-currency-code': 'USD',
       },
       body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query: QUERY, variables: { pagination: { count: PAGE, skip } } }),
     });
@@ -117,36 +129,56 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
 
 const SAMPLE = 24;
 
-export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<void> {
-  const { iso3, currency } = MARKETS[ctx.market];
-  const sailings = await readCatalogue(site, ctx);
+/** Compares some of the search's US prices with the itinerary service, before any is saved. */
+async function checkSample(site: RoyalSite, sailings: RawSailing[], ctx: Context): Promise<void> {
   const priced = sailings.filter(s => s.fares.length);
-  ctx.log(`${sailings.length} sailings, ${priced.length} with prices`);
-
-  let same = 0, compared = 0, withoutTax = 0;
+  let same = 0, compared = 0;
   const step = Math.max(1, Math.floor(priced.length / SAMPLE));
   for (let i = 0; i < priced.length && compared < SAMPLE; i += step) {
     const sailing = priced[i]!;
-    const params = new URLSearchParams({
-      packageCode: sailing.code, sailDate: sailing.sailDate.slice(0, 10), adults: '2', children: '0',
-      countryCode: iso3, currencyCode: currency, languageCode: 'en', officeCode: 'MIA',
-    });
-    const answer = await fetchJson(`https://${site.host}/itinerary/api/v1/sailings?${params}`, {
-      headers: { Referer: `https://${site.host}` }, allowMissing: true,
-    }).catch(err => { ctx.log(`sample: ${(err as Error).message}`); return null; });
+    const answer = await askItinerary(site, 'US', sailing).catch(err => { ctx.log(`sample: ${(err as Error).message}`); return null; });
     const agreed = agrees(site, sailing, answer);
     if (agreed !== null) {
+      if (answer.sailings.some((d: any) => d.includesTaxesAndFees === false)) throw new UnexpectedResponseError('US prices no longer include taxes and fees');
       compared++;
       if (agreed) same++;
       else ctx.log(`sample: ${sailing.code} ${sailing.sailDate} differs from its itinerary page`);
-      if (answer.sailings.some((d: any) => d.includesTaxesAndFees === false)) withoutTax++;
     }
     await sleep(200);
   }
-  ctx.log(`sample: ${same} of ${compared} sailings match their itinerary page, ${withoutTax} say taxes are not included`);
-  if (compared >= 8 && same < compared * 0.75) {
+  ctx.log(`sample: ${same} of ${compared} sailings match their itinerary page`);
+  if (compared < 8 || same < compared * 0.75) {
     throw new UnexpectedResponseError(`only ${same} of ${compared} sampled prices match the itinerary pages`);
   }
-  if (withoutTax && !site.taxUnclear?.includes(ctx.market)) throw new UnexpectedResponseError('some prices no longer include taxes and fees');
+}
+
+/** Other countries' prices. One answer covers every date of a cruise, so most sailings need no request of their own. */
+export async function readItineraries(site: RoyalSite, sailings: RawSailing[], ctx: Context): Promise<void> {
+  const key = (code: unknown, date: unknown) => `${code}|${dayOf(date)}`;
+  const waiting = new Map(sailings.map(s => [key(s.code, s.sailDate), s]));
+  let requests = 0, found = 0;
+  await eachLimit([...sailings].sort((a, b) => a.sailDate < b.sailDate ? -1 : 1), 4, 200, async sailing => {
+    if (!waiting.has(key(sailing.code, sailing.sailDate))) return;
+    requests++;
+    const answer = await askItinerary(site, ctx.market, sailing);
+    for (const d of answer?.sailings ?? []) {
+      const known = waiting.get(key(d.packageCode, d.sailDate));
+      if (!known) continue;
+      waiting.delete(key(d.packageCode, d.sailDate));
+      found++;
+      const fares = [...lowest(site, (d.rooms ?? []).map((r: any) => [r.code, r.pricing?.amount]))].map(([cabin, price]) => ({ cabin, price }));
+      const taxesIncluded = d.includesTaxesAndFees === false && !site.taxUnclear?.includes(ctx.market) ? false : undefined;
+      ctx.add({ ...known, returnDate: d.endDate, taxesIncluded, fares });
+    }
+    waiting.delete(key(sailing.code, sailing.sailDate)); // not offered in this country
+  }, ctx.outOfTime);
+  ctx.log(`${found} sailings offered in ${ctx.market}, ${requests} requests`);
+  ctx.coverage(sailings.length - waiting.size, sailings.length);
+}
+
+export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<void> {
+  const sailings = await readCatalogue(site, ctx);
+  if (ctx.market !== 'US') return readItineraries(site, sailings, ctx);
+  await checkSample(site, sailings, ctx);
   sailings.forEach(ctx.add);
 }

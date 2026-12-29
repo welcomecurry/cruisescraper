@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
-import { marketOfTheNight, OTHER_MARKETS } from '../lib/markets.ts';
+import { OTHER_MARKETS } from '../lib/markets.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
 import { plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, readCatalogue, searchFares } from '../lib/royal-group.ts';
+import { agrees, readCatalogue, readItineraries, searchFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -222,11 +222,6 @@ test('each country is read in its own currency, and a price in another currency 
   assert.equal((await runScraper(line, { market: 'GB', log() {} })).report.status, 'failed', 'a country the line does not read');
 });
 
-test('every other country gets its turn within eight turns', () => {
-  const nights = Array.from({ length: 8 }, (_, i) => marketOfTheNight(new Date(Date.UTC(2026, 11, 28 + 2 * i))));
-  assert.deepEqual([...nights].sort(), [...OTHER_MARKETS].sort());
-});
-
 test('a price without taxes is marked on the sailing', () => {
   const without = normalise('x', raw({ taxesIncluded: false }), TODAY), normal = normalise('x', raw(), TODAY);
   assert.ok('taxesIncluded' in without && without.taxesIncluded === false && !('taxesIncluded' in normal));
@@ -243,10 +238,11 @@ test('prices that all move at once are not saved', async () => {
 });
 
 test('a line that failed rests until the nightly read', () => {
-  const day = new Date('2026-12-29T08:10:00Z');
-  assert.deepEqual(plan('fast', day, { ncl: { status: 'failed' }, carnival: { status: 'partial' } }), ['carnival', 'holland-america']);
-  assert.ok(plan('nightly', day).includes('royal-caribbean') && plan('countries', day).every(t => t.includes(':')));
-  assert.deepEqual(plan('ncl:CA  carnival', day), ['ncl:CA', 'carnival']);
+  const lines = plan('between', { ncl: { status: 'failed' }, carnival: { status: 'partial' } });
+  assert.ok(!lines.includes('ncl') && lines.includes('carnival') && lines.includes('royal-caribbean'));
+  assert.ok(plan('nightly', { ncl: { status: 'failed' } }).includes('ncl'));
+  for (const m of OTHER_MARKETS) assert.ok(plan('countries').includes(`celebrity:${m}`));
+  assert.deepEqual(plan('ncl:CA  carnival'), ['ncl:CA', 'carnival']);
 });
 
 test('Disney: the price for two is halved, and rooms that are gone or special are left out', () => {
@@ -266,4 +262,19 @@ test('Royal Caribbean: a price is compared with the same date, not the first one
   assert.equal(agrees(celebrity, of('2027-04-30', 416.76), answer), true);
   assert.equal(agrees(celebrity, of('2027-04-30', 338.56), answer), false);
   assert.equal(agrees(celebrity, of('2027-06-01', 338.56), answer), null);
+});
+
+test('other countries: one answer prices every date of a cruise, each by its own date', async t => {
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return Response.json({ sailings: ['2099-01-01', '2099-02-01'].map((sailDate, i) => ({
+      sailDate, packageCode: 'P', includesTaxesAndFees: i === 0, rooms: [{ code: 'BALCONY', pricing: { amount: 100 * (i + 1) } }],
+    })) });
+  });
+  const got: RawSailing[] = [];
+  const ctx = { market: 'IT', log() {}, add: (s: RawSailing) => { got.push(s); }, outOfTime: () => false, coverage() {} } as Context;
+  await readItineraries({ ...celebrity, taxUnclear: [] }, ['2099-02-01', '2099-01-01'].map(sailDate => raw({ code: 'P', sailDate, fares: [] })), ctx);
+  assert.deepEqual(got.map(s => [s.sailDate, s.fares[0]!.price, s.taxesIncluded]), [['2099-01-01', 100, undefined], ['2099-02-01', 200, false]]);
+  assert.ok(requests <= 2);
 });
