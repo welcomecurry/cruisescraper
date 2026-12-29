@@ -9,7 +9,8 @@ export const site: RoyalSite = {
   taxUnclear: ['IT', 'ES'],
   cabins: [
     ['INTERIOR', 'INTERIOR'], ['OUTSIDE', 'OCEANVIEW'], ['OCEANVIEW', 'OCEANVIEW'], ['BALCONY', 'BALCONY'],
-    ['AQUA', 'BALCONY'], // AquaClass is a premium balcony
+    ['CONCIERGE', 'BALCONY'], ['AQUA', 'BALCONY'], // both are balcony rooms with extras
+    ['RIVER_VIEW', 'OCEANVIEW'], ['RIVER_INFINITE', 'BALCONY'], // the river ships' rooms with a window, and with a window that opens fully
     ['DELUXE', 'SUITE'], ['SKY', 'SUITE'], ['SUITE', 'SUITE'], ['PENTHOUSE', 'SUITE'],
   ],
 };
@@ -17,7 +18,7 @@ export const site: RoyalSite = {
 export default {
   line: 'celebrity', markets: ['US', ...ROYAL_MARKETS, 'NZ'], currencies: ROYAL_CURRENCIES,
   minSailings: market => market === 'US' ? 300 : 60, // Ireland is only offered some of the cruises
-  priceBasis, // before 2026-12-29 it was often another date's
+  priceBasis: market => `${priceBasis(market)}, every room type`, // before 2026-12-29 river and Concierge rooms were missing
   taxesIncluded: true,
   scrape: ctx => scrapeRoyalSite(site, ctx),
 } satisfies Scraper;
