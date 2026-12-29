@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
+import { portFor, regionFor } from '../lib/places.ts';
 import { publish } from '../lib/publish.ts';
 import { readCatalogue, roomFares } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
@@ -72,6 +73,24 @@ test('bad dates and past sailings are rejected, nights are worked out', () => {
   assert.deepEqual(normalise('x', raw({ sailDate: '2026-01-01' }), TODAY), { rejected: 'already sailed' });
   const s = normalise('x', raw({ returnDate: '2027-03-08T00:00:00' }), TODAY);
   assert.equal('nights' in s && s.nights, 7);
+});
+
+test('regions and ports have one name across lines', () => {
+  for (const p of ['Fort Lauderdale', 'Fort Lauderdale, Florida, US']) assert.equal(portFor(p), 'Fort Lauderdale, FL');
+  for (const p of ['Port Canaveral (Orlando), FL', 'Orlando (Port Canaveral), Florida']) assert.equal(portFor(p), 'Port Canaveral, FL');
+  for (const p of ['Honolulu, Oahu', 'Oahu (Honolulu)']) assert.equal(portFor(p), 'Honolulu, HI');
+  for (const p of ['Civitavecchia (Rome), Italy', 'Rome (Civitavecchia)']) assert.equal(portFor(p), 'Rome, Italy');
+  assert.equal(portFor('Québec City, Canada'), 'Québec City, Canada');
+  assert.equal(portFor('London (Southampton), United Kingdom'), 'Southampton, England');
+  assert.equal(portFor('Long Beach (Los Angeles), CA'), 'Long Beach, CA');
+  assert.equal(portFor('Portland, Maine, US'), 'Portland, ME');
+  assert.equal(portFor('TAR'), null);
+  assert.equal(regionFor('Western Caribbean', null), 'Caribbean');
+  assert.equal(regionFor('Mexican Riviera', null), 'Mexico');
+  assert.equal(regionFor('Europe', 'Greek Isles Cruise'), 'Mediterranean');
+  assert.equal(regionFor('Europe', 'Danube Escape'), 'Europe');
+  assert.equal(regionFor('Repositioning', '14 Night Transatlantic Cruise'), 'Transatlantic');
+  assert.equal(regionFor('Extraordinary Journeys', 'Mystery'), null);
 });
 
 test('Royal Caribbean reads every page', async t => {

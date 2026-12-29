@@ -3,13 +3,21 @@ import { fetchJson, sleep } from '../lib/http.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
 const PAGE = 50;
-const CABINS: [string, Cabin][] = [['IN', 'INTERIOR'], ['OV', 'OCEANVIEW'], ['VN', 'BALCONY'], ['NS', 'SUITE'], ['PS', 'SUITE']];
+const CABINS: [string, Cabin][] = [['IN', 'INTERIOR'], ['OV', 'OCEANVIEW'], ['VN', 'BALCONY'],
+  ['VS', 'MINI_SUITE'], ['SS', 'MINI_SUITE'], // Vista and Signature suites sit between a balcony and a full suite
+  ['NS', 'SUITE'], ['PS', 'SUITE']];
+
+/** "7-DAY EASTERN CARIBBEAN" to "7-Day Eastern Caribbean". */
+const titleCase = (v: string | null) => v && v.toLowerCase().replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+
+/** Names come with their code attached: "Rotterdam#@#RN". */
+const name = (v: unknown) => (typeof v === 'string' ? v.split('#@#')[0]! : null);
 
 export function parseDoc(doc: any): RawSailing {
   return {
     code: doc.cruiseId ?? doc.id, sailDate: doc.departDate, returnDate: doc.arrivalDate, nights: doc.duration,
-    ship: doc.shipName, itinerary: doc.voyageName, departurePort: doc.portOfCallNames?.[0], region: doc.destinationIds?.[0],
-    ports: doc.portOfCallNames ?? [], bookingUrl: doc.contentPath ? `https://www.hollandamerica.com${doc.contentPath}` : null,
+    ship: name(doc.shipName), itinerary: titleCase(name(doc.name)), departurePort: name(doc.embarkPortName), departurePortCode: doc.embarkPortCode,
+    region: name(doc.regionNames?.[0]) ?? name(doc.destinationNames?.[0]), bookingUrl: doc.contentPath ? `https://www.hollandamerica.com${doc.contentPath}` : null,
     fares: CABINS.map(([key, cabin]) => ({ cabin, price: doc[`price_USD_${key}_anonymous_d`], currency: 'USD' })),
   };
 }
@@ -25,8 +33,7 @@ export default {
       });
       const docs: any[] = json?.response?.docs ?? [];
       total = json?.response?.numFound ?? 0;
-      if (!read) ctx.log(`raw: ${JSON.stringify(docs.slice(0, 2).map(d => Object.fromEntries(Object.entries(d).filter(([k]) => !/_[A-Z]{3}_|_[A-Z]{3}$|xcursion|promo/.test(k))))).slice(0, 9000)}`);
-      docs.map(parseDoc).forEach(ctx.add);
+      docs.filter(d => !d.tourId).map(parseDoc).forEach(ctx.add);
       read += docs.length;
       if (!docs.length) break;
       await sleep(400);
