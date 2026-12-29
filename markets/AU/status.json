@@ -68,5 +68,33 @@
     "read": 6481,
     "message": null,
     "lastGoodAt": "2026-12-29T06:52:29.503Z"
+  },
+  "azamara": {
+    "line": "azamara",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-29T16:47:36.354Z",
+    "finishedAt": "2026-12-29T16:49:36.103Z",
+    "sailings": 527,
+    "fares": 1787,
+    "rejected": 0,
+    "expected": 527,
+    "read": 527,
+    "message": null,
+    "lastGoodAt": "2026-12-29T16:49:36.103Z"
+  },
+  "cunard": {
+    "line": "cunard",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-29T16:47:40.153Z",
+    "finishedAt": "2026-12-29T16:49:17.728Z",
+    "sailings": 514,
+    "fares": 1895,
+    "rejected": 0,
+    "expected": 514,
+    "read": 514,
+    "message": null,
+    "lastGoodAt": "2026-12-29T16:49:17.728Z"
   }
 }
