@@ -1,9 +1,10 @@
 name: Other countries
 
 # Prices outside the US, saved apart from them and not sent to the app yet. plan.ts says which.
+# It takes many times longer than the US read, so every second night is what fits GitHub's free minutes.
 on:
   schedule:
-    - cron: '30 5 * * *'
+    - cron: '30 5 */2 * *'
   workflow_dispatch:
     inputs:
       targets:
