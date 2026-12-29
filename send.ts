@@ -20,7 +20,7 @@ const MONTHS = 2;
 const STANDS_IN: Record<string, string> = { msc: 'CA' };
 
 /** Read and saved, but not sent: amo has not approved these lines for the site yet. */
-const WAITING = ['explora', 'oceania', 'viking'];
+const WAITING = ['oceania', 'viking'];
 
 export interface Item {
   line: string;
