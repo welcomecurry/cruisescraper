@@ -114,9 +114,9 @@ async function send(body: string, tries = 3): Promise<Response> {
 }
 
 /** Starts the alerts once every line is in. A problem shows as a warning on the run and never fails it: calling again is safe. */
-async function checkAlerts(): Promise<void> {
+async function checkAlerts(premiumOnly: boolean): Promise<void> {
   try {
-    const reply = await fetch(ALERTS, {
+    const reply = await fetch(premiumOnly ? `${ALERTS}?for=premium` : ALERTS, {
       method: 'POST',
       headers: { authorization: `Bearer ${await identity(ALERTS_AUDIENCE)}` },
       signal: AbortSignal.timeout(90_000),
@@ -158,6 +158,7 @@ if (import.meta.main) {
     failed ||= !ok;
   }
   await reportReads(dir);
-  if (process.env.START_ALERTS !== 'false') await checkAlerts();
+  const alerts = process.env.START_ALERTS ?? 'all';
+  if (alerts !== 'none') await checkAlerts(alerts === 'premium');
   if (failed) process.exit(1);
 }
