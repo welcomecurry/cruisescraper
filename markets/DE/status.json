@@ -3,15 +3,15 @@
     "line": "celebrity",
     "market": "DE",
     "status": "ok",
-    "startedAt": "2026-12-29T06:02:18.796Z",
-    "finishedAt": "2026-12-29T06:10:04.690Z",
-    "sailings": 1792,
-    "fares": 6198,
+    "startedAt": "2026-12-29T20:43:59.849Z",
+    "finishedAt": "2026-12-29T20:54:16.724Z",
+    "sailings": 1782,
+    "fares": 6336,
     "rejected": 0,
-    "expected": 2228,
-    "read": 2228,
+    "expected": 2215,
+    "read": 2215,
     "message": null,
-    "lastGoodAt": "2026-12-29T06:10:04.690Z"
+    "lastGoodAt": "2026-12-29T20:54:16.724Z"
   },
   "disney": {
     "line": "disney",
