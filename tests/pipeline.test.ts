@@ -9,7 +9,7 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, taxToAdd } from '../lib/royal-group.ts';
+import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
 import { runScraper } from '../lib/run.ts';
 import type { Context, RawSailing, Scraper } from '../lib/types.ts';
 import carnivalLine, { parseItinerary as carnival } from '../scrapers/carnival.ts';
@@ -347,4 +347,13 @@ test('sold out: only cabins the ship sells on another date, never one with a far
   }, { now: () => new Date('2026-12-29T00:00:00Z'), log: () => {} });
   assert.deepEqual(file.sailings.map(s => s.soldOut), [undefined, ['BALCONY'], ['INTERIOR', 'BALCONY']]);
   assert.ok(!('soldOut' in file.sailings[0]!));
+});
+
+test('Celebrity: river and Concierge rooms count, so the lowest price is not a dearer room', () => {
+  const room = (id: string, value: number | null) => ({ stateroomClass: { id }, price: value === null ? null : { value, currency: { code: 'USD' } } });
+  const raw = (rooms: any[]): any => ({ code: 'RB7RC063', sailDate: '2028-12-30', nights: 7, fares: searchFares(celebrity, rooms), soldOut: searchSoldOut(celebrity, rooms) });
+  const seen = (rooms: any[]) => { const s: any = normalise('celebrity', raw(rooms), '2026-12-29'); return [s.fares.map((f: any) => [f.cabin, f.amount]), s.soldOut]; };
+  assert.deepEqual(seen([room('RIVER_VIEW', 3798.5), room('RIVER_INFINITE', 4924.5), room('BALCONY', 5698.5), room('DELUXE', 6698.5)]),
+    [[['OCEANVIEW', 379850], ['BALCONY', 492450], ['SUITE', 669850]], undefined]);
+  assert.deepEqual(seen([room('BALCONY', null), room('CONCIERGE', 2043), room('INTERIOR', null)]), [[['BALCONY', 204300]], ['INTERIOR']]);
 });

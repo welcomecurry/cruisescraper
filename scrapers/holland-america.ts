@@ -3,8 +3,8 @@ import { fetchJson, sleep } from '../lib/http.ts';
 import type { Cabin, RawSailing, Scraper } from '../lib/types.ts';
 
 const PAGE = 50;
-const CABINS: [string, Cabin][] = [['IN', 'INTERIOR'], ['OV', 'OCEANVIEW'], ['VN', 'BALCONY'],
-  ['VS', 'MINI_SUITE'], ['SS', 'MINI_SUITE'], // Vista and Signature suites sit between a balcony and a full suite
+const CABINS: [string, Cabin][] = [['IN', 'INTERIOR'], ['OV', 'OCEANVIEW'], ['LA', 'OCEANVIEW'], // a Lanai room opens onto the shared deck
+  ['VN', 'BALCONY'], ['VS', 'MINI_SUITE'], ['SS', 'MINI_SUITE'], // Vista and Signature suites sit between a balcony and a full suite
   ['NS', 'SUITE'], ['PS', 'SUITE']];
 
 /** "7-DAY EASTERN CARIBBEAN" to "7-Day Eastern Caribbean". */
