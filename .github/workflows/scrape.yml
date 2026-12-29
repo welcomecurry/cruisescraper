@@ -3,7 +3,8 @@ name: Daily price scrape
 # US fares. "Send fares to the app" runs after this one, by its name.
 on:
   schedule:
-    - cron: '0 4 * * *'
+    # GitHub drops some scheduled starts, so there are three. plan.ts skips the spare ones.
+    - cron: '2,22,42 4 * * *'
   workflow_dispatch:
     inputs:
       line:

@@ -28,7 +28,10 @@ jobs:
           fi
       - id: plan
         run: echo "targets=$(node plan.ts "$ASKED" data)" | tee -a "$GITHUB_OUTPUT"
-        env: { ASKED: '${{ inputs.targets }}' }
+        env:
+          ASKED: '${{ inputs.targets }}'
+          # Schedules have spare start times. Started by hand, it always reads.
+          ONLY_IF_DUE: ${{ github.event_name == 'schedule' }}
       # Only the page-based lines need a browser. They fail by themselves without one, and the others go on.
       - if: contains(steps.plan.outputs.targets, 'msc') || contains(steps.plan.outputs.targets, 'virgin-voyages') || contains(steps.plan.outputs.targets, 'disney') || contains(steps.plan.outputs.targets, 'silversea') || contains(steps.plan.outputs.targets, 'atlas')
         run: npm ci && npx playwright install chromium --only-shell

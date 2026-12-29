@@ -1,5 +1,5 @@
 /** node plan.ts <plan or targets> [data folder]: prints what to read, as arguments for run.ts. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Market } from './lib/markets.ts';
 import { ROYAL_MARKETS } from './lib/royal-group.ts';
@@ -41,8 +41,27 @@ export function plan(name: string, status: Record<string, { status: string }> = 
   return name.split(/\s+/).filter(Boolean);
 }
 
+/**
+ * GitHub starts scheduled runs late and drops some: on 2026-12-29 the 12:10 check never came. So each schedule has
+ * several start times, and all but the first that comes find that there is nothing to do. The hours leave room for a late start.
+ */
+const HOURS: Record<string, number> = { nightly: 20, between: 3.25, countries: 20 };
+export type Started = Record<string, string>;
+
+export function due(name: string, started: Started = {}, now = new Date()): boolean {
+  // The nightly read covers the lines of a price check too.
+  const last = [started[name], name === 'between' ? started.nightly : undefined].map(t => Date.parse(t ?? '') || 0);
+  return now.getTime() - Math.max(...last) >= (HOURS[name] ?? 0) * 3_600_000;
+}
+
 if (import.meta.main) {
   const [name = '', dir = 'data'] = process.argv.slice(2);
-  const file = join(dir, 'status.json');
-  console.log(plan(name, existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}).join(' '));
+  const read = (file: string) => existsSync(join(dir, file)) ? JSON.parse(readFileSync(join(dir, file), 'utf8')) : {};
+  const started: Started = read('started.json');
+  if (process.env.ONLY_IF_DUE === 'true' && !due(name, started)) console.error(`${name} already ran at ${started[name] ?? started.nightly}`);
+  else {
+    // Saved with the fares, so a run that never got that far does not count.
+    if (name in HOURS) writeFileSync(join(dir, 'started.json'), JSON.stringify({ ...started, [name]: new Date().toISOString() }, null, 2) + '\n');
+    console.log(plan(name, read('status.json')).join(' '));
+  }
 }

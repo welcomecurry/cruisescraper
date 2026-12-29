@@ -4,7 +4,9 @@ name: Other countries
 # Each country is read every sixth night, which is what fits GitHub's free minutes.
 on:
   schedule:
-    - cron: '30 5 * * *'
+    # GitHub drops some scheduled starts, so there are three. plan.ts skips the spare ones.
+    - cron: '32 5 * * *'
+    - cron: '2,32 6 * * *'
   workflow_dispatch:
     inputs:
       targets:
