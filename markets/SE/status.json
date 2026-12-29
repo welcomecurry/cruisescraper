@@ -1,0 +1,16 @@
+{
+  "msc": {
+    "line": "msc",
+    "market": "SE",
+    "status": "ok",
+    "startedAt": "2026-12-29T09:54:50.045Z",
+    "finishedAt": "2026-12-29T10:01:28.742Z",
+    "sailings": 6589,
+    "fares": 24805,
+    "rejected": 0,
+    "expected": 6590,
+    "read": 6589,
+    "message": null,
+    "lastGoodAt": "2026-12-29T10:01:28.742Z"
+  }
+}
