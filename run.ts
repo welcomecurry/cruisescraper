@@ -8,7 +8,8 @@ import { isMarket, type Market } from './lib/markets.ts';
 import { runScraper } from './lib/run.ts';
 import type { RunStatus, Scraper } from './lib/types.ts';
 
-export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages'];
+export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney', 'msc', 'virgin-voyages',
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
 /**
  * Virgin's site shows a maintenance page. Keep trying it, without failing the run and sending an email every day.
  * Remove it from here once Virgin has saved fares, so that a later failure is reported.

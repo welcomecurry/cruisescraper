@@ -5,7 +5,8 @@ import type { Market } from './lib/markets.ts';
 import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Every 4 hours. */
-const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney'];
+const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons'];
 /** Once a night: MSC takes 8 minutes, and its Canadian site stands in for the US one, which refuses. Virgin has never worked. */
 const ONCE = ['msc:CA', 'virgin-voyages'];
 
