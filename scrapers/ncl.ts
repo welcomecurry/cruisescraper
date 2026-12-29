@@ -35,7 +35,7 @@ export function parseItinerary(code: string, data: any): RawSailing[] {
     code, sailDate, returnDate: rooms[0].sailEndDate, nights: it.duration?.itinerary, ship: shipFromCode(code),
     itinerary: it.title, departurePort: it.embarkationPort?.title, departurePortCode: it.embarkationPort?.code,
     region: it.destinations?.[0]?.title ?? it.destinations?.[0]?.code, ports: (it.portsOfCall ?? []).map((p: any) => p.title),
-    bookingUrl: `https://www.ncl.com/cruises/${code}`,
+    bookingUrl: `https://www.ncl.com/vacation-builder?itineraryCode=${code}`,
     fares: rooms.flatMap(r => {
       const cabin = CABINS[r.stateroomType];
       return cabin && r.status === 'AVAILABLE' ? [{ cabin, price: r.combinedPrice, currency: r.currencyCode }] : [];

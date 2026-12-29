@@ -49,6 +49,6 @@ export async function runScraper(
       sailings: list.length, fares, rejected: [...reasons.values()].reduce((a, b) => a + b, 0),
       expected, read, message: notes.join('; ') || null,
     },
-    file: { schema: SCHEMA_VERSION, line: scraper.line, market: MARKET, checkedAt: finishedAt, sailings: list },
+    file: { schema: SCHEMA_VERSION, line: scraper.line, market: MARKET, checkedAt: finishedAt, taxesIncluded: scraper.taxesIncluded ?? null, priceBasis: scraper.priceBasis ?? null, sailings: list },
   };
 }

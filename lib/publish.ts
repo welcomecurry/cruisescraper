@@ -5,9 +5,12 @@
  *   history/<line>/<month>.ndjson  one row each time a fare changes; a price holds until the next row
  *   status.json                 last run and last good read of every line
  *
+ * When a line starts reading a different price (priceBasis), its old history is removed. Keeping it would show
+ * a price change that never happened.
+ *
  * A failed run never replaces good data. A partial run updates what it saw and keeps the rest.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Fare, LineFile, RunReport, Sailing } from './types.ts';
 
@@ -41,6 +44,7 @@ export function publish(dir: string, { report, file }: { report: RunReport; file
   let { status, message } = report;
 
   const upcoming = (previous?.sailings ?? []).filter(s => s.sailDate >= date);
+  const newBasis = previous !== null && (previous.priceBasis ?? null) !== file.priceBasis;
   // Half the sailings vanishing overnight is a broken read, not a sale.
   if (status === 'ok' && file.sailings.length < upcoming.length / 2) {
     status = 'partial';
@@ -51,9 +55,11 @@ export function publish(dir: string, { report, file }: { report: RunReport; file
     let sailings = file.sailings;
     if (status === 'partial') {
       const seen = new Set(sailings.map(s => s.id));
-      sailings = [...sailings, ...upcoming.filter(s => !seen.has(s.id))].sort((a, b) => a.id < b.id ? -1 : 1);
+      const kept = upcoming.filter(s => !seen.has(s.id)).map(s => newBasis ? { ...s, fares: [] } : s);
+      sailings = [...sailings, ...kept].sort((a, b) => a.id < b.id ? -1 : 1);
     }
-    const rows = changes(upcoming, sailings, date);
+    if (newBasis) rmSync(join(dir, 'history', line), { recursive: true, force: true });
+    const rows = changes(newBasis ? [] : upcoming, sailings, date);
     if (rows.length) {
       mkdirSync(join(dir, 'history', line), { recursive: true });
       appendFileSync(join(dir, 'history', line, `${date.slice(0, 7)}.ndjson`), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
