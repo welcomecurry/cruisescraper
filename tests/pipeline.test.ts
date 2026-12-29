@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
-import { COUNTRIES, due, NIGHTS, plan } from '../plan.ts';
+import { COUNTRIES, due, plan, type Read, TURNS } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
 import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
 import { EURO } from '../lib/markets.ts';
@@ -300,10 +300,28 @@ test('Royal Caribbean and Celebrity: taxes are added once, and only when the sit
   assert.equal(taxToAdd(celebrity, day(795, false, 146), true), null);
 });
 
-test('every country of every line gets its turn within the nights planned, and only once', () => {
-  const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', new Date(Date.UTC(2027, 0, 1 + i)))).flat();
-  assert.ok(nights.indexOf('celebrity:US') < nights.indexOf('celebrity:CA'));
-  assert.deepEqual(nights.filter(t => !t.endsWith(':US')).sort(), Object.entries(COUNTRIES).flatMap(([line, markets]) => markets.map(m => `${line}:${m}`)).sort());
+/** Runs the plan every 4 hours from an empty start, and says what each read took. */
+function readsOf(count: number, failing: string[] = []) {
+  const saved = new Map<string, Read>();
+  return Array.from({ length: count }, (_, i) => {
+    const now = new Date(Date.UTC(2027, 0, 1, 2 + 4 * i)), at = now.toISOString();
+    const targets = plan('countries', now, (line, market) => saved.get(`${line}:${market}`));
+    for (const t of targets) saved.set(t, failing.includes(t) ? { ...saved.get(t), status: 'failed', finishedAt: at } : { status: 'ok', finishedAt: at, lastGoodAt: at });
+    return targets;
+  });
+}
+
+test('every country of every line is read once a day, and a failed one sooner', () => {
+  const day = readsOf(TURNS).flat();
+  assert.ok(day.indexOf('celebrity:US') < day.indexOf('celebrity:CA'));
+  for (const [line, markets] of Object.entries(COUNTRIES)) {
+    if (line !== 'virgin-voyages') for (const m of markets) assert.ok(day.includes(`${line}:${m}`), `${line}:${m}`);
+  }
+  // Virgin gets one a day, with its euro countries together.
+  assert.deepEqual(readsOf(TURNS * 5).map(r => r.filter(t => t.startsWith('virgin'))).filter(r => r.length).map(r => r[0]),
+    ['CA', 'GB', 'AU', 'NZ', 'IE'].map(m => `virgin-voyages:${m}`));
+  const tries = readsOf(TURNS * 3, ['celebrity:GB']).flatMap((r, i) => r.includes('celebrity:GB') ? [i] : []);
+  assert.ok(tries.length > 3 && tries.every((t, i) => !i || (t - tries[i - 1]! > 1 && t - tries[i - 1]! < TURNS)), String(tries));
 });
 
 test('MSC: cruise-only prices by cabin, and a link to the one sailing', () => {
@@ -391,8 +409,9 @@ test('Carnival: the days of the itinerary, without its club meetups', () => {
 test('a line with one price in euros is planned once for all euro countries, and that read counts for each', async () => {
   const lines = ['holland-america', 'seabourn', 'crystal', 'virgin-voyages'];
   for (const line of lines) {
-    const nights = Array.from({ length: NIGHTS }, (_, i) => plan('countries', new Date(Date.UTC(2027, 0, 1 + i))).filter(t => t.startsWith(`${line}:`)));
-    assert.equal(nights.filter(n => EURO.some(m => n.includes(`${line}:${m}`))).length, 1, line);
+    const reads = readsOf(line === 'virgin-voyages' ? TURNS * 5 : TURNS);
+    const euros = reads.map(r => r.filter(t => EURO.some(m => t === `${line}:${m}`))).filter(r => r.length);
+    assert.ok(euros.length && euros.every(r => r.length === EURO.length), line);
     const scraper = (await import(`../scrapers/${line}.ts`)).default;
     assert.equal(scraper.oneEuroPrice, true);
     assert.deepEqual([...COUNTRIES[line]!, 'US'].sort(), [...scraper.markets].sort());

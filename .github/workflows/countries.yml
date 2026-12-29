@@ -1,12 +1,11 @@
 name: Other countries
 
 # Prices outside the US, saved apart from them. plan.ts says which. "Send fares to the app" runs after it, by its name.
-# Each country is read every sixth night, which is what fits GitHub's free minutes.
+# Six reads a day, between the price checks. Each takes the countries that have waited longest, so all are read daily.
 on:
   schedule:
-    # GitHub drops some scheduled starts, so there are three. plan.ts skips the spare ones.
-    - cron: '32 5 * * *'
-    - cron: '2,32 6 * * *'
+    # GitHub drops some scheduled starts, so each has two. plan.ts skips the spare ones.
+    - cron: '32,52 2,6,10,14,18,22 * * *'
   workflow_dispatch:
     inputs:
       targets:

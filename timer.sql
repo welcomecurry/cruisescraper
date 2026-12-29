@@ -34,5 +34,5 @@ select cron.schedule('scrape-slow', '17,47 1,5,9,13,17,21 * * *', $$select scrap
 -- UTC. The spare starts are for a call that GitHub did not answer.
 select cron.schedule('scrape-nightly', '2,22,42 4 * * *', $$select scraper_timer.start('scrape.yml', '3 hours')$$);
 select cron.schedule('scrape-between', '7,27,47 0,8,12,16,20 * * *', $$select scraper_timer.start('check.yml', '3 hours')$$);
-select cron.schedule('scrape-countries', '32 5 * * *', $$select scraper_timer.start('countries.yml')$$);
-select cron.schedule('scrape-countries-spare', '32 6 * * *', $$select scraper_timer.start('countries.yml')$$);
+select cron.schedule('scrape-countries', '32,52 2,6,10,14,18,22 * * *', $$select scraper_timer.start('countries.yml')$$);
+select cron.unschedule(jobname) from cron.job where jobname = 'scrape-countries-spare';
