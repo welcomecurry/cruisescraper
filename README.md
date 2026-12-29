@@ -110,6 +110,10 @@ Virgin's service has codes only. The names of its voyages and ports are in `scra
 
 The HTTP client received 403 on a pricing page. Standard Playwright Chromium also received 403 on the ocean sitemap and stopped before reading any fares. Only offline fixtures have passed. Keep Viking out of the scheduled plan until a live run verifies coverage, currency and timing. The existing send hold remains in place. To include the offline browser test, set `VIKING_TEST_CHROMIUM` to a local Chromium executable when running `npm test`.
 
+### Preview a saved Viking page
+
+On a Viking US ocean Dates & Pricing page, open **More Info** for a sailing and save the rendered page as **Webpage, Complete** in Chrome. Run `node scrapers/viking-saved.ts "/path/to/saved-page.html"` with the browser dependencies installed. The preview reads the local HTML offline with scripts disabled. It uses the live scraper's cabin parser, shows how many visible departure cards were unopened, and prints JSON to stdout. Only expanded, visible tables are included. File modification time is not evidence of fare freshness. Previews stay separate from scheduled results and never update history.
+
 ## Not running
 
 - Ritz-Carlton refuses. amo left it out on 2026-12-29.

@@ -1,5 +1,5 @@
 /** Viking Oceans US. Only the expanded stateroom table ties an available cabin to a cruise fare. */
-import type { Page, Response } from 'playwright';
+import type { Locator, Page, Response } from 'playwright';
 import { RefusedError, sleep } from '../lib/http.ts';
 import type { Cabin, Context, RawSailing, Scraper } from '../lib/types.ts';
 
@@ -83,6 +83,21 @@ async function visit(page: Page, url: string) {
   if (!response?.ok() || new URL(page.url()).origin !== SITE) throw new Error('Could not read Viking US page: ' + url);
 }
 
+export async function readCard(card: Locator, url: string, itinerary: string): Promise<RawSailing> {
+  const direction = (await card.innerText()).split('\n').find(line => line.includes(' to '))?.trim();
+  if (!direction) throw new Error('Missing Viking direction on ' + url);
+  const table = card.locator('.cruises-stateroom-table:visible');
+  const details = await card.locator('.river-cruises-details').innerText();
+  const travelDates = details.match(/TRAVEL DATES\s+([^\n]+)/i)?.[1]?.trim() ?? '';
+  const ship = details.split('\n').map(s => s.trim()).find(s => /^Viking /.test(s)) ?? '';
+  const rows = await table.locator('tr:visible').evaluateAll(trs =>
+    trs.map(tr => Array.from((tr as HTMLTableRowElement).cells, cell => cell.innerText.trim())));
+  if (!rows.some(row => /^CRUISE FARE/i.test(row[1] ?? '') && /^AVAILABILITY/i.test(row[4] ?? ''))) {
+    throw new Error('Viking fare columns changed on ' + url);
+  }
+  return parseSailing({ url, itinerary, direction, travelDates, ship, rows });
+}
+
 /** Viking initially shows ten departures and appends more as the visitor scrolls. */
 async function readItinerary(page: Page, url: string, outOfTime: () => boolean): Promise<RawSailing[]> {
   const cards = page.locator('.river-cruises-table:visible');
@@ -95,22 +110,12 @@ async function readItinerary(page: Page, url: string, outOfTime: () => boolean):
     for (; index < count; index++) {
       if (outOfTime()) throw new Error('Time budget reached during ' + itinerary);
       const card = cards.nth(index);
-      const direction = (await card.innerText()).split('\n').find(line => line.includes(' to '))?.trim();
-      if (!direction) throw new Error('Missing Viking direction on ' + url);
       const table = card.locator('.cruises-stateroom-table:visible');
       if (!await table.count()) {
         await card.getByRole('button', { name: /More information\. See details/i }).click({ timeout: 5000 });
       }
       await table.waitFor({ timeout: 10_000 });
-      const details = await card.locator('.river-cruises-details').innerText();
-      const travelDates = details.match(/TRAVEL DATES\s+([^\n]+)/i)?.[1]?.trim() ?? '';
-      const ship = details.split('\n').map(s => s.trim()).find(s => /^Viking /.test(s)) ?? '';
-      const rows = await table.locator('tr:visible').evaluateAll(trs =>
-        trs.map(tr => Array.from((tr as HTMLTableRowElement).cells, cell => cell.innerText.trim())));
-      if (!rows.some(row => /^CRUISE FARE/i.test(row[1] ?? '') && /^AVAILABILITY/i.test(row[4] ?? ''))) {
-        throw new Error('Viking fare columns changed on ' + url);
-      }
-      result.push(parseSailing({ url, itinerary, direction, travelDates, ship, rows }));
+      result.push(await readCard(card, url, itinerary));
       await sleep(400);
     }
     await page.keyboard.press('End');

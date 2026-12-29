@@ -103,3 +103,33 @@ test('Viking reads expanded cards through the shared runner and stops on refusal
     await browser.close();
   }
 });
+
+test('offline Viking saved page preview counts unopened cards and refuses unrelated sources', {
+  skip: !process.env.VIKING_TEST_CHROMIUM,
+}, async () => {
+  const { chromium } = await import('playwright');
+  const { preview } = await import('../scrapers/viking-saved.ts');
+  const browser = await chromium.launch({ executablePath: process.env.VIKING_TEST_CHROMIUM });
+  try {
+    const page = await browser.newPage({ offline: true, javaScriptEnabled: false });
+    const html = `<!-- saved from url=(0120)${trip.url}?year=2027 -->
+      <h1>Mediterranean Odyssey</h1>
+      <section class="river-cruises-table">Mar 22</section>
+      <section class="river-cruises-table"><div>Barcelona (Tarragona) to Venice (Fusina)</div>
+      <div class="river-cruises-details">TRAVEL DATES<div>Feb 20 - Mar 4, 2027</div><div>Viking Mars</div>
+      <table class="cruises-stateroom-table">
+      <tr><th>STATEROOM</th><th>CRUISE FARE*</th><th>AIR</th><th>OFFER</th><th>AVAILABILITY</th></tr>
+      <tr><td>EXPLORER SUITE (ES3)</td><td>Actual Price<br>$12,999<br>Discounted Price<br>$10,999</td><td>$999</td><td></td><td>1 LEFT</td></tr>
+      <tr><td>PENTHOUSE JUNIOR SUITE (PS3)</td><td>Actual Price<br>$10,749<br>Discounted Price<br>$6,999</td><td>$999</td><td></td><td>3 LEFT</td></tr>
+      </table></div></section><script>document.body.innerHTML = ''</script>`;
+    const captured = new Date('2026-12-29');
+    const result = await preview(page, html, captured);
+    assert.equal(result.source, trip.url);
+    assert.equal(result.unopened, 1);
+    assert.deepEqual(result.sailings[0]?.fares, [{ cabin: 'SUITE', amount: 699900, currency: 'USD' }]);
+    await assert.rejects(preview(page, html.replace(SITE, 'https://example.org'), captured), /original Viking/);
+    await assert.rejects(preview(page, html.replace('cruises-stateroom-table', 'absent'), captured), /No expanded/);
+  } finally {
+    await browser.close();
+  }
+});
