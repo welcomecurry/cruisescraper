@@ -1,6 +1,6 @@
 import { MARKETS, type Market } from './markets.ts';
-import { normalise } from './normalise.ts';
-import { SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
+import { checkSoldOut, normalise } from './normalise.ts';
+import { CABINS, SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
 
 /** Runs one scraper. Never throws: a failure is part of the report. */
 export async function runScraper(
@@ -15,7 +15,7 @@ export async function runScraper(
   const started = now();
   const today = started.toISOString().slice(0, 10);
   const sailings = new Map<string, Sailing>();
-  const reasons = new Map<string, number>();
+  const reasons = new Map<string, number>(), whole = new Set<string>();
   let read: number | null = null, expected: number | null = null, error: string | null = null;
 
   try {
@@ -26,7 +26,10 @@ export async function runScraper(
       add: raw => {
         const s = normalise(scraper.line, raw, today, currency);
         if ('rejected' in s) reasons.set(s.rejected, (reasons.get(s.rejected) ?? 0) + 1);
-        else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) sailings.set(s.id, s);
+        else if (!(sailings.get(s.id)?.fares.length) || s.fares.length) {
+          sailings.set(s.id, s);
+          if (raw.soldOut === 'all') whole.add(s.id);
+        }
       },
       coverage: (r, e) => { read = r; expected = e; },
       outOfTime: () => now().getTime() - started.getTime() > budgetMs,
@@ -35,8 +38,11 @@ export async function runScraper(
     error = (err as Error).message;
   }
 
+  checkSoldOut([...sailings.values()], whole);
   const list = [...sailings.values()].sort((a, b) => a.id < b.id ? -1 : 1);
   const fares = list.reduce((n, s) => n + s.fares.length, 0);
+  const gone = CABINS.map(c => `${c} ${list.filter(s => s.soldOut?.includes(c)).length}`).join(', ');
+  if (list.some(s => s.soldOut)) log(`[${label}] sold out: ${gone}. Whole cruises: ${list.filter(s => s.soldOut && !s.fares.length).length}`);
   const notes: string[] = [];
   if (error) notes.push(error);
   if (list.length < minSailings) notes.push(`only ${list.length} sailings, expected at least ${minSailings}`);

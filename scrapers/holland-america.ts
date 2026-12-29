@@ -20,12 +20,17 @@ const price = (doc: any, cabin: string) => doc[`price_USD_${cabin}_RESTRICTED_d`
 /** Names come with their code attached: "Rotterdam#@#RN". */
 const name = (v: unknown) => (typeof v === 'string' ? v.split('#@#')[0]! : null);
 
+/** 0 is sold out and -1 is not on this ship. With 0, another of the index's fares can still be for sale. */
+const soldOut = (doc: any): Cabin[] => CABINS.flatMap(([key, cabin]) =>
+  doc[`price_USD_${key}_RESTRICTED_d`] === 0 && !Object.keys(doc).some(k => k.startsWith(`price_USD_${key}_`) && doc[k] > 0) ? [cabin] : []);
+
 export function parseDoc(doc: any): RawSailing {
   return {
     code: doc.cruiseId ?? doc.id, sailDate: doc.departDate, returnDate: doc.arrivalDate, nights: doc.duration,
     ship: name(doc.shipName), itinerary: titleCase(name(doc.name)), departurePort: name(doc.embarkPortName), departurePortCode: doc.embarkPortCode,
     region: name(doc.regionNames?.[0]) ?? name(doc.destinationNames?.[0]), bookingUrl: doc.contentPath ? `https://www.hollandamerica.com${doc.contentPath}` : null,
     fares: CABINS.map(([key, cabin]) => ({ cabin, price: price(doc, key), currency: 'USD' })),
+    soldOut: doc.soldOut ? 'all' : soldOut(doc),
   };
 }
 

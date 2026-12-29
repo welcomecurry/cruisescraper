@@ -39,6 +39,12 @@ export const parseCabins = (categories: any[]): RawFare[] => categories.flatMap(
   });
 });
 
+/** A type is gone when none of its cabins for two is available. */
+export const goneCabins = (categories: any[]): Cabin[] => categories.flatMap(c => {
+  const forTwo = (c.submetas ?? []).filter((s: any) => !/solo/i.test(s.name));
+  return forTwo.length && forTwo.every((s: any) => s.isAvailable === false) ? cabinFor(c.code ?? '') ?? [] : [];
+});
+
 /** SC2701095NTC: Scarlet Lady, 2027-01-09, voyage 5NTC. */
 export const voyageId = (s: any) => s.shipCode + s.startDate.slice(2).replaceAll('-', '') + s.packageCode;
 
@@ -54,6 +60,7 @@ export function parseSailing(s: any, categories: any[], currency: string): RawSa
     region: REGIONS[String(s.region).replace(/\W+$/, '')] ?? null, ports: (s.ports ?? []).map(port),
     bookingUrl: `${SITE}/book/voyage-planner/pre-checkout?packageCode=${s.packageCode}&voyageId=${voyageId(s)}&currencyCode=${currency}`,
     fares: parseCabins(categories),
+    soldOut: goneCabins(categories),
   };
 }
 

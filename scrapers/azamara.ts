@@ -24,6 +24,10 @@ export const parseRooms = (html: string): RawFare[] => html.split('<div class="f
   return cabin && price ? [{ cabin, price: price[1], currency: price[2] }] : [];
 });
 
+/** Its panel then says "Sold Out" in place of the price. */
+export const soldOutRooms = (html: string): Cabin[] => html.split('<div class="features-header').slice(1).flatMap(panel =>
+  /sold\s*out/i.test(panel.split(/class="[^"]*description/)[0]!.slice(0, 4_000)) ? cabinFor(panel.match(/<h3>([^<]*)<\/h3>/)?.[1] ?? '') ?? [] : []);
+
 /** "WEST AFRICA CRUISE: LOME & PRAIA" reads "West Africa Cruise: Lome & Praia" on the page. */
 export const title = (name: string) => name.toLowerCase().replace(/(^|[\s:(/-])(?!(?:and|of|the|to|in|with|for|at)\b)(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
 
@@ -34,7 +38,7 @@ export function parsePage(html: string, url: string): RawSailing {
   return {
     code: trip.sku, sailDate: trip.departureTime, returnDate: trip.arrivalTime, nights: Number(trip.sku.match(/-(\d+)/)?.[1]),
     ship: trip.additionalProperty?.find((p: any) => p.name === 'Ship')?.value, itinerary: title(trip.name), departurePort: ports[0], ports,
-    bookingUrl: url, fares: parseRooms(html),
+    bookingUrl: url, fares: parseRooms(html), soldOut: soldOutRooms(html),
     taxesIncluded: /All taxes, fees (&amp;|&|and) local charges (are )?included/i.test(html),
   };
 }

@@ -44,6 +44,7 @@ export function parseItinerary(code: string, data: any, site = ''): RawSailing[]
       const cabin = CABINS[r.stateroomType];
       return cabin && r.status === 'AVAILABLE' ? [{ cabin, price: r.combinedPrice, currency: r.currencyCode }] : [];
     }),
+    soldOut: rooms.flatMap(r => r.status === 'SOLD_OUT' ? CABINS[r.stateroomType] ?? [] : []),
   }));
 }
 

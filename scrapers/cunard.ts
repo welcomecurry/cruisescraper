@@ -28,6 +28,12 @@ export const parsePrices = (data: any): RawFare[] => (data.roomTypes ?? []).flat
   return cabin && prices.length ? [{ cabin, price: Math.min(...prices), currency: data.currencyCode }] : [];
 });
 
+/** The service lists a room type with only prices of 0 when there is none left. */
+export const goneRooms = (data: any): Cabin[] => (data?.roomTypes ?? []).flatMap((room: any) => {
+  const categories = (room.categories ?? []).filter((c: any) => !/single|solo/i.test(c.name));
+  return categories.length && categories.every((c: any) => (c.price ?? []).every((p: any) => p.price === 0)) ? cabinFor(room.name ?? '') ?? [] : [];
+});
+
 /** The search names its ports in the list for its port filter. Days at sea are not in it. */
 export const portNames = (page: any): Map<string, string> => new Map(
   (page.filterList ?? []).filter((f: any) => f.type === 'portOfCalls').flatMap((f: any) => f.attributes?.options ?? []).map((o: any) => [o.code, o.name]));
@@ -42,6 +48,7 @@ export function parseVoyage(hit: any, data: any, locale: string, names: Map<stri
     ports: ports.filter((name, i) => name !== ports[i - 1]),
     bookingUrl: `${SITE}/${locale.toLowerCase().replace('_', '-')}/find-a-cruise/${hit.itineraryId}/${hit.cruiseCode}`,
     fares: hit.isSoldOut || !data?.isSellable ? [] : parsePrices(data),
+    soldOut: hit.isSoldOut ? 'all' : goneRooms(data),
   };
 }
 

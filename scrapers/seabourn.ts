@@ -13,6 +13,10 @@ const CABINS: [string, Cabin][] = [['OV', 'OCEANVIEW'], ['VS', 'BALCONY'], // Oc
 /** Names come with their code attached: "Seabourn Quest#@#SQ". */
 const name = (v: unknown) => (typeof v === 'string' ? v.split('#@#')[0]! : null);
 
+/** 0 is sold out and -1 is not on this ship. With 0, another of the index's fares can still be for sale. */
+const soldOut = (doc: any): Cabin[] => CABINS.flatMap(([key, cabin]) =>
+  doc[`price_USD_${key}_anonymous_d`] === 0 && !Object.keys(doc).some(k => k.startsWith(`price_USD_${key}_`) && doc[k] > 0) ? [cabin] : []);
+
 export function parseDoc(doc: any): RawSailing {
   return {
     code: doc.cruiseId, sailDate: doc.departDate, returnDate: doc.arrivalDate, nights: doc.duration,
@@ -23,6 +27,7 @@ export function parseDoc(doc: any): RawSailing {
     // Sold out is 0 and not on this ship is -1. Neither is a fare.
     fares: doc.soldOut ? [] : CABINS.map(([key, cabin]) => ({ cabin, price: doc[`price_USD_${key}_anonymous_d`], currency: 'USD' }))
       .filter(f => f.price > 0),
+    soldOut: doc.soldOut ? 'all' : soldOut(doc),
   };
 }
 

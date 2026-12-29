@@ -40,6 +40,7 @@ export function parsePage(html: string, code: string): RawSailing {
       const cabin = cabinFor(o.name ?? '');
       return cabin && /InStock|LimitedAvailability/.test(o.availability ?? '') ? [{ cabin, price: o.price, currency: o.priceCurrency }] : [];
     }),
+    soldOut: offers.flatMap(o => /SoldOut|OutOfStock/.test(o.availability ?? '') ? cabinFor(o.name ?? '') ?? [] : []),
   };
 }
 

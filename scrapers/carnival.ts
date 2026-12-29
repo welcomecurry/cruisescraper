@@ -23,6 +23,7 @@ export function parseItinerary(it: any, host = 'www.carnival.com'): RawSailing[]
       const room = s.rooms?.[key];
       return room && !room.soldOut ? [{ cabin, price: room.price, currency: room.priceCurrency }] : [];
     }),
+    soldOut: CABINS.flatMap(([key, cabin]) => s.rooms?.[key]?.soldOut ? [cabin] : []),
   }));
 }
 
