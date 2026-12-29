@@ -48,6 +48,8 @@ export default {
   line: 'ncl',
   minSailings: 700,
   markets: ['US', 'CA', 'GB', 'DE', 'FR', 'IT', 'AU'],
+  // The US cruise page says "Includes taxes, fees and port expenses" beside the same price (checked on one cruise, 2026-12-29).
+  taxesIncluded: market => market === 'US' ? true : null,
   async scrape(ctx) {
     const site = SITES[ctx.market]!;
     const api = `https://www.ncl.com${site}/api/vacations`;
