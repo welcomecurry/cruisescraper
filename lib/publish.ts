@@ -34,6 +34,16 @@ export function changes(before: Sailing[], after: Sailing[], date: string): Hist
   return rows;
 }
 
+/** How the usual price moved since the last read: 1 is no change. Null when too few fares can be compared. */
+export function usualChange(before: Sailing[], after: Sailing[]): number | null {
+  const old = new Map(before.flatMap(s => s.fares.map(f => [`${s.id}|${f.cabin}|${f.currency}`, f.amount] as const)));
+  const ratios = after.flatMap(s => s.fares.flatMap(f => {
+    const was = old.get(`${s.id}|${f.cabin}|${f.currency}`);
+    return was ? [f.amount / was] : [];
+  })).sort((a, b) => a - b);
+  return ratios.length < 100 ? null : ratios[ratios.length >> 1]!;
+}
+
 export function publish(dir: string, { report, file }: { report: RunReport; file: LineFile }): LineStatus {
   const { line } = report;
   const date = report.finishedAt.slice(0, 10);
@@ -49,6 +59,13 @@ export function publish(dir: string, { report, file }: { report: RunReport; file
   if (status === 'ok' && file.sailings.length < upcoming.length / 2) {
     status = 'partial';
     message = `only ${file.sailings.length} sailings, ${upcoming.length} known before`;
+  }
+
+  // Sales move some prices. Half of them moving this far overnight means a different price is being read.
+  const change = newBasis ? null : usualChange(upcoming, file.sailings);
+  if (status !== 'failed' && change !== null && (change < 0.7 || change > 1.4)) {
+    status = 'failed';
+    message = `the usual price changed by ${Math.round((change - 1) * 100)}% since the last read, so nothing was saved`;
   }
 
   if (status !== 'failed') {

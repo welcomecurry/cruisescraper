@@ -1,9 +1,9 @@
 # Cruise fare scrapers
 
-Reads US fares from cruise line sites once a day and saves them as files the OceanScanner app loads.
+Reads fares from cruise line sites every night, for the US and other countries, and saves them as files. The OceanScanner app loads the US ones.
 
 ```
-node run.ts carnival          # one line, writes out/carnival.json
+node run.ts carnival ncl:GB   # US fares of one line, UK fares of another, into out/
 node publish.ts out data      # merge results into data/
 npm test && npm run typecheck
 ```
@@ -13,7 +13,8 @@ Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright in
 ## How it works
 
 - `scrapers/<line>.ts` reads one site. `lib/` holds everything shared: requests, checks, running, saving.
-- `.github/workflows/scrape.yml` runs every line at 04:00 UTC and commits the result to the `data` branch.
+- `.github/workflows/scrape.yml` reads US fares at 04:00 UTC and commits them to the `data` branch.
+- `.github/workflows/countries.yml` does the same for other countries at 05:30 UTC. See "Countries".
 - `.github/workflows/send.yml` then sends that data to the OceanScanner database. It needs no key: the app checks GitHub's signature. Run it by hand to send again; it is safe to repeat.
 - Fares are per person, two sharing, in cents. `taxesIncluded` says if taxes and fees are in the price. It is `true` for Carnival, Royal Caribbean, Celebrity and Holland America, checked on their sites on 2026-12-29. For Norwegian it is `null`: its site does not say so beside the price.
 
@@ -24,12 +25,30 @@ Needs Node 22.18 or newer. MSC and Virgin also need `npm ci && npx playwright in
 | `latest/<line>.json` | Current sailings and the cheapest fare per cabin type |
 | `history/<line>/<month>.ndjson` | `[date, sailing, cabin, currency, cents]`, one row per change. `null` means no longer offered. Starts again when the line's `priceBasis` changes |
 | `status.json` | Last run, last good read and any problem, per line |
+| `markets/<country>/` | The same files for each country outside the US. The app does not read them yet |
 
 ## Rules for reliability
 
 - A run that reads too little is marked `failed` and never replaces good data. A cut-short run is `partial`: it updates what it saw.
 - Server errors and rate limits are retried with growing waits. A refusal (401 or 403) ends the run and is not worked around.
+- If half of a line's prices move by more than about a third overnight, the read is wrong: nothing is saved and the run fails.
+- A fare in another currency than the country's is refused, so a site that falls back to dollars cannot look like a bargain.
+- Requests say they come from `fare-checker`. They do not pass for a person's browser.
 - A price that does not say which cabin it is for is dropped, not guessed.
+
+## Countries
+
+Checked on 2026-12-29. The same sailing has the same `id` in every country, so prices match by `id` and cabin.
+
+| Line | Countries | Notes |
+|---|---|---|
+| Royal Caribbean | US CA GB IE DE FR IT NL AU | One country besides the US per night, in turn. Ireland is offered only some cruises. Some Italian prices leave out taxes: those sailings say `taxesIncluded: false` |
+| Celebrity | US CA GB IE DE FR IT NL AU | As above. Its tax flag for Italy does not fit its prices, so it is `null` |
+| Norwegian | US CA GB DE FR IT AU | Every night. Ireland's site was down for maintenance and there is no Dutch site. Names are in the site's language |
+| Carnival | US AU | Every night. The UK site shows no prices, and Canada gets the US ones |
+| Holland America | US | Its search holds US dollar prices only, whichever country is asked for |
+
+Tips are not looked at yet, and countries may differ in whether they are included.
 
 ## Names
 

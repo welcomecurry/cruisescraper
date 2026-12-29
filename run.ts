@@ -1,28 +1,53 @@
-/** node run.ts <line>: runs one scraper and writes out/<line>.json. Exits 1 if it failed. */
+/**
+ * node run.ts <line>[:<country>] ...: runs scrapers and writes out/<line>.<country>.json for each.
+ * Different lines run side by side. The countries of one line take turns, so no site gets more traffic at once.
+ * Exits 1 if one failed.
+ */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { isMarket, type Market } from './lib/markets.ts';
 import { runScraper } from './lib/run.ts';
-import type { Scraper } from './lib/types.ts';
+import type { RunStatus, Scraper } from './lib/types.ts';
 
 export const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'msc', 'virgin-voyages'];
+/**
+ * Virgin's site shows a maintenance page. Keep trying it, without failing the run and sending an email every day.
+ * Remove it from here once Virgin has saved fares, so that a later failure is reported.
+ */
+const MAY_FAIL = ['virgin-voyages'];
 
-const line = process.argv[2] ?? '';
-if (!LINES.includes(line)) {
-  console.error(`Usage: node run.ts <${LINES.join(' | ')}>`);
-  process.exit(2);
+const turns = new Map<string, Market[]>();
+for (const arg of process.argv.slice(2)) {
+  const [line = '', market = 'US'] = arg.split(':');
+  if (!LINES.includes(line) || !isMarket(market)) {
+    console.error(`${arg} is not <${LINES.join(' | ')}>[:<country>]`);
+    process.exit(2);
+  }
+  turns.set(line, [...(turns.get(line) ?? []), market]);
 }
-const scraper: Scraper = (await import(`./scrapers/${line}.ts`)).default;
-const result = await runScraper(scraper, { budgetMs: Number(process.env.BUDGET_MINUTES ?? 40) * 60_000 });
+if (!turns.size) { console.error('Name at least one line'); process.exit(2); }
+
+async function run(line: string, market: Market): Promise<RunStatus> {
+  const scraper: Scraper = (await import(`./scrapers/${line}.ts`)).default;
+  const result = await runScraper(scraper, { market, budgetMs: Number(process.env.BUDGET_MINUTES ?? 40) * 60_000 });
+  writeFileSync(`out/${line}.${market}.json`, JSON.stringify(result));
+  const { status, sailings, fares, message } = result.report;
+  const label = `[${line} ${market}]`;
+  console.log(`${label} ${status}: ${sailings} sailings, ${fares} fares${message ? ` (${message})` : ''}`);
+  // Shows in the log when a site stops filling in a field, and what one sailing looks like.
+  const list = result.file.sailings;
+  const fields = ['ship', 'itinerary', 'departurePort', 'region', 'nights', 'returnDate', 'bookingUrl'] as const;
+  if (list.length) {
+    const filled = fields.map(f => `${f} ${Math.round((100 * list.filter(s => s[f] !== null).length) / list.length)}%`);
+    console.log(`${label} filled in: ${filled.join(', ')}, fares ${Math.round((100 * list.filter(s => s.fares.length).length) / list.length)}%`);
+    console.log(`${label} example: ${JSON.stringify(list[Math.floor(list.length / 2)])}`);
+  }
+  if (status !== 'ok') console.log(`::${status === 'failed' && !MAY_FAIL.includes(line) ? 'error' : 'warning'} title=${line} ${market}::${message}`);
+  return status;
+}
+
 mkdirSync('out', { recursive: true });
-writeFileSync(`out/${line}.json`, JSON.stringify(result));
-const { status, sailings, fares, message } = result.report;
-console.log(`[${line}] ${status}: ${sailings} sailings, ${fares} fares${message ? ` (${message})` : ''}`);
-// Shows in the log when a site stops filling in a field, and what one sailing looks like.
-const list = result.file.sailings;
-const fields = ['ship', 'itinerary', 'departurePort', 'region', 'nights', 'returnDate', 'bookingUrl'] as const;
-if (list.length) {
-  const filled = fields.map(f => `${f} ${Math.round((100 * list.filter(s => s[f] !== null).length) / list.length)}%`);
-  console.log(`[${line}] filled in: ${filled.join(', ')}, fares ${Math.round((100 * list.filter(s => s.fares.length).length) / list.length)}%`);
-  console.log(`[${line}] example: ${JSON.stringify(list[Math.floor(list.length / 2)])}`);
-}
-if (status !== 'ok') console.log(`::${status === 'failed' ? 'error' : 'warning'} title=${line}::${message}`);
-process.exit(status === 'failed' ? 1 : 0);
+let failed = false;
+await Promise.all([...turns].map(async ([line, markets]) => {
+  for (const market of markets) if ((await run(line, market)) === 'failed' && !MAY_FAIL.includes(line)) failed = true;
+}));
+process.exit(failed ? 1 : 0);

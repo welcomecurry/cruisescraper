@@ -9,6 +9,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { eachLimit, fetchJson, sleep, UnexpectedResponseError } from './http.ts';
+import { MARKETS, type Market } from './markets.ts';
 import type { Cabin, Context, RawFare, RawSailing } from './types.ts';
 
 export interface RoyalSite {
@@ -16,6 +17,8 @@ export interface RoyalSite {
   brand: string;
   /** Room code prefix to cabin type. */
   cabins: [string, Cabin][];
+  /** Countries where the site's own tax flag does not fit its prices. */
+  taxUnclear?: readonly Market[];
 }
 
 const PAGE = 100;
@@ -40,11 +43,12 @@ export function roomFares(site: RoyalSite, rooms: any[]): RawFare[] {
   return rooms.flatMap(room => {
     const code = String(room?.code ?? '').toUpperCase();
     const cabin = site.cabins.find(([prefix]) => code.startsWith(prefix))?.[1];
-    return cabin && room.pricing?.amount ? [{ cabin, price: room.pricing.amount, currency: 'USD' }] : [];
+    return cabin && room.pricing?.amount ? [{ cabin, price: room.pricing.amount }] : [];
   });
 }
 
 export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
+  const { currency } = MARKETS[ctx.market];
   const session = randomUUID();
   const cruises = new Map<string, any>();
   let total = Infinity;
@@ -54,7 +58,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
       method: 'POST',
       headers: {
         'Content-Type': 'application/json', Origin: `https://${site.host}`, Referer: `https://${site.host}/cruises`,
-        'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': 'US', 'x-currency-code': 'USD',
+        'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': ctx.market, 'x-currency-code': currency,
       },
       body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query: QUERY, variables: { pagination: { count: PAGE, skip } } }),
     });
@@ -86,6 +90,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
 }
 
 export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<void> {
+  const { iso3, currency } = MARKETS[ctx.market];
   const sailings = await readCatalogue(site, ctx);
   // Soonest first, so a run that hits its time budget has the fares people can book now.
   sailings.sort((a, b) => a.sailDate < b.sailDate ? -1 : 1);
@@ -95,14 +100,15 @@ export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<vo
   const done = await eachLimit(sailings, 4, 200, async sailing => {
     const params = new URLSearchParams({
       packageCode: sailing.code, sailDate: sailing.sailDate, adults: '2', children: '0',
-      countryCode: 'USA', currencyCode: 'USD', languageCode: 'en', officeCode: 'MIA',
+      countryCode: iso3, currencyCode: currency, languageCode: 'en', officeCode: 'MIA',
     });
     const json = await fetchJson(`https://${site.host}/itinerary/api/v1/sailings?${params}`, {
       headers: { Referer: `https://${site.host}` }, allowMissing: true,
     });
     const detail = json?.sailings?.[0];
     if (detail) {
-      ctx.add({ ...sailing, returnDate: detail.endDate, fares: roomFares(site, detail.rooms ?? []) });
+      const taxesIncluded = detail.includesTaxesAndFees === false && !site.taxUnclear?.includes(ctx.market) ? false : undefined;
+      ctx.add({ ...sailing, returnDate: detail.endDate, taxesIncluded, fares: roomFares(site, detail.rooms ?? []) });
       if (++priced % 250 === 0) ctx.log(`${priced} sailings priced`);
     }
   }, ctx.outOfTime);

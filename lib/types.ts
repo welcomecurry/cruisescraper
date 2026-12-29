@@ -1,3 +1,5 @@
+import type { Market } from './markets.ts';
+
 export const CABINS = ['INTERIOR', 'OCEANVIEW', 'BALCONY', 'MINI_SUITE', 'SUITE'] as const;
 export type Cabin = (typeof CABINS)[number];
 
@@ -20,6 +22,8 @@ export interface RawSailing {
   region?: string | null;
   ports?: unknown[];
   bookingUrl?: string | null;
+  /** False when the site says this sailing's price leaves out taxes and fees. */
+  taxesIncluded?: boolean;
   fares: RawFare[];
 }
 
@@ -45,6 +49,8 @@ export interface Sailing {
   returnDate: string | null;
   ports: string[];
   bookingUrl: string | null;
+  /** Only there when it is false: this sailing's prices leave out taxes and fees, whatever the file says. */
+  taxesIncluded?: false;
   fares: Fare[];
 }
 export interface LineFile {
@@ -76,6 +82,7 @@ export interface RunReport {
 }
 
 export interface Context {
+  market: Market;
   log: (message: string) => void;
   add: (sailing: RawSailing) => void;
   /** Say how much the site claims to have, so a short read is noticed. */
@@ -86,8 +93,10 @@ export interface Context {
 export interface Scraper {
   line: string;
   /** Fewer sailings than this means the read went wrong. */
-  minSailings: number;
-  taxesIncluded?: boolean;
+  minSailings: number | ((market: Market) => number);
+  /** Countries whose prices this scraper can read. Only the US when left out. */
+  markets?: readonly Market[];
+  taxesIncluded?: boolean | ((market: Market) => boolean | null);
   priceBasis?: string;
   scrape: (ctx: Context) => Promise<void>;
 }

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { eachLimit, fetchJson, RefusedError, UnexpectedResponseError } from '../lib/http.ts';
+import { marketOfTheNight, OTHER_MARKETS } from '../lib/markets.ts';
 import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor } from '../lib/places.ts';
 import { publish } from '../lib/publish.ts';
@@ -105,7 +106,7 @@ test('Royal Caribbean reads every page', async t => {
     return Response.json({ data: { cruiseSearch: { results: { total: 230, cruises: all.slice(skip, skip + count) } } } });
   });
   let covered: number[] = [];
-  const ctx = { log() {}, add() {}, outOfTime: () => false, coverage: (...a: number[]) => { covered = a; } } as Context;
+  const ctx = { market: 'US', log() {}, add() {}, outOfTime: () => false, coverage: (...a: number[]) => { covered = a; } } as Context;
   const sailings = await readCatalogue({ ...celebrity }, ctx);
   assert.deepEqual(calls, [0, 100, 200]);
   assert.deepEqual([sailings.length, sailings[0]!.ship, covered], [230, 'Icon of the Seas', [230, 230]]);
@@ -133,7 +134,7 @@ test('Carnival reads on until a page adds nothing new', async t => {
 
 test('each source is read into the shared shape', () => {
   assert.deepEqual(roomFares(celebrity, [{ code: 'aqua', pricing: { amount: 900 } }, { code: 'SPA', pricing: { amount: 1 } }]),
-    [{ cabin: 'BALCONY', price: 900, currency: 'USD' }]);
+    [{ cabin: 'BALCONY', price: 900 }]);
   const [n] = ncl('GEM7TPA', { itineraryDetails: { title: 'T' }, pricingStateRooms: [
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'INSIDE', status: 'AVAILABLE', combinedPrice: 700, currencyCode: 'USD' },
     { sailStartDate: '2027-01-01T00:00', stateroomType: 'BALCONY', status: 'SOLD_OUT', combinedPrice: 1 },
@@ -198,4 +199,41 @@ test('reading a different price starts history again, with no false price change
   assert.deepEqual(rows(), [['2026-12-30', 'x:A1:2027-03-01', 'INTERIOR', 'USD', 40000]]);
   const kept = JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings.find((s: { code: string }) => s.code === 'B2');
   assert.deepEqual(kept.fares, [], 'a sailing not read again has no price of the new kind');
+});
+
+test('each country is read in its own currency, and a price in another currency is refused', async t => {
+  const asked: string[] = [];
+  let currency = 'AUD';
+  t.mock.method(globalThis, 'fetch', async (u: string) => {
+    asked.push(u);
+    return Response.json({ results: { itineraries: [{ id: 'i', code: 'C', sailings: [{ sailingId: 1, sailingURL: '/x', departureDate: '2099-01-01', rooms: { interior: { price: 300, priceCurrency: currency } } }] }] } });
+  });
+  const line = { ...carnivalLine, minSailings: 1 };
+  const { report, file } = await runScraper(line, { market: 'AU', log() {} });
+  assert.deepEqual([report.status, file.market, file.sailings[0]!.fares, file.sailings[0]!.bookingUrl],
+    ['ok', 'AU', [{ cabin: 'INTERIOR', amount: 30000, currency: 'AUD' }], 'https://www.carnival.com.au/x']);
+  assert.match(asked[0]!, /carnival\.com\.au.*currency=AUD/);
+  currency = 'USD';
+  assert.equal((await runScraper(line, { market: 'AU', log() {} })).report.status, 'failed');
+  assert.equal((await runScraper(line, { market: 'GB', log() {} })).report.status, 'failed', 'a country the line does not read');
+});
+
+test('every other country gets its turn within eight nights', () => {
+  const nights = Array.from({ length: 8 }, (_, i) => marketOfTheNight(new Date(Date.UTC(2026, 11, 28 + i))));
+  assert.deepEqual([...nights].sort(), [...OTHER_MARKETS].sort());
+});
+
+test('a price without taxes is marked on the sailing', () => {
+  const without = normalise('x', raw({ taxesIncluded: false }), TODAY), normal = normalise('x', raw(), TODAY);
+  assert.ok('taxesIncluded' in without && without.taxesIncluded === false && !('taxesIncluded' in normal));
+});
+
+test('prices that all move at once are not saved', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fares-'));
+  const many = (price: number) => scraper(Array.from({ length: 120 }, (_, i) => raw({ code: `N${i}`, fares: [{ cabin: 'INTERIOR', price }] })));
+  publish(dir, await runScraper(many(500), at('2026-12-29')));
+  const wrong = publish(dir, await runScraper(many(250), at('2026-12-30')));
+  assert.deepEqual([wrong.status, wrong.lastGoodAt?.slice(0, 10)], ['failed', '2026-12-29']);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'latest/x.json'), 'utf8')).sailings[0].fares[0].amount, 50000);
+  assert.equal(publish(dir, await runScraper(many(450), at('2026-12-31'))).status, 'ok');
 });

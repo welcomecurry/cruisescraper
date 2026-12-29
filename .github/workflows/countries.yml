@@ -1,0 +1,39 @@
+name: Other countries
+
+# Prices outside the US, saved apart from them and not sent to the app yet.
+# Norwegian and Carnival are read for every country each night. Royal Caribbean and Celebrity take 20 minutes per
+# country, so they read one a night, in turn: daily for all eight would use about 5,000 more runner minutes a month.
+on:
+  schedule:
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: For example "royal-caribbean:GB ncl:CA". Empty reads what tonight would.
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - id: plan
+        run: echo "targets=${ASKED:-$(node tonight.ts)}" >> "$GITHUB_OUTPUT"
+        env: { ASKED: '${{ inputs.targets }}' }
+  read:
+    needs: plan
+    uses: ./.github/workflows/read.yml
+    with:
+      targets: ${{ needs.plan.outputs.targets }}
