@@ -60,7 +60,7 @@ Tips are not looked at yet, and countries may differ in whether they are include
 
 ## Luxury lines
 
-US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` back until the app knows them. "Window" is `OCEANVIEW`, an ordinary room with a balcony is `BALCONY`, everything larger is `SUITE`.
+US only, read every 4 hours with the others. `send.ts` keeps lines in `WAITING` back until they are approved for the site. "Window" is `OCEANVIEW`, an ordinary room with a balcony is `BALCONY`, everything larger is `SUITE`.
 
 | Line | The price | Also in it, as the line's site says |
 |---|---|---|
