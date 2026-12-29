@@ -8,6 +8,7 @@ export async function runScraper(
   { market = 'US' as Market, budgetMs = 40 * 60_000, now = () => new Date(), log = console.log as (m: string) => void } = {},
 ): Promise<{ report: RunReport; file: LineFile }> {
   const label = market === 'US' ? scraper.line : `${scraper.line} ${market}`;
+  const priceBasis = (typeof scraper.priceBasis === 'function' ? scraper.priceBasis(market) : scraper.priceBasis) ?? null;
   const taxesIncluded = (typeof scraper.taxesIncluded === 'function' ? scraper.taxesIncluded(market) : scraper.taxesIncluded) ?? null;
   const minSailings = typeof scraper.minSailings === 'function' ? scraper.minSailings(market) : scraper.minSailings;
   const currency = scraper.currencies?.[market] ?? MARKETS[market].currency;
@@ -54,6 +55,6 @@ export async function runScraper(
       sailings: list.length, fares, rejected: [...reasons.values()].reduce((a, b) => a + b, 0),
       expected, read, message: notes.join('; ') || null,
     },
-    file: { schema: SCHEMA_VERSION, line: scraper.line, market, checkedAt: finishedAt, taxesIncluded, priceBasis: scraper.priceBasis ?? null, sailings: list },
+    file: { schema: SCHEMA_VERSION, line: scraper.line, market, checkedAt: finishedAt, taxesIncluded, priceBasis, sailings: list },
   };
 }

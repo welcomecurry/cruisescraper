@@ -47,8 +47,8 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 
 | Line | Countries | Notes |
 |---|---|---|
-| Royal Caribbean | US CA GB IE DE FR IT NL AU AT ES BR JP BE NO | Ireland is offered only some cruises. Brazil and Japan are sold in US dollars. Sailings whose price leaves out taxes say `taxesIncluded: false`: all in Spain, Brazil and Japan, many in Italy. Portugal and Greece ask the same as Belgium |
-| Celebrity | the same and NZ | As above. The tax flag for Italy and Spain does not fit the prices, so it is `null` |
+| Royal Caribbean | US CA GB IE DE FR IT NL AU AT ES BR JP BE NO | Ireland is offered only some cruises. Brazil and Japan are sold in US dollars. Spain, Brazil, Japan and part of Italy show prices without taxes and state the amount, which is added. A sailing where it is not known says `taxesIncluded: false`. Portugal and Greece ask the same as Belgium |
+| Celebrity | the same and NZ | As above. The tax flag for Italy and Spain does not fit the prices, so each is compared with Germany's to see if taxes are in |
 | Norwegian | US CA GB DE FR IT AU ES BR NZ | Ireland's site was down for maintenance. Its sites for Japan, India, Norway and Argentina show the US prices. Names are in the site's language |
 | MSC | CA AU NZ BE NL DK FI NO SE | The US, UK, German, Austrian, Swiss and Irish sites refuse the visit (401) |
 | Carnival | US AU | The UK site shows no prices, and Canada gets the US ones |
