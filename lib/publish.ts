@@ -1,0 +1,74 @@
+/**
+ * Merges one run into the saved data.
+ *
+ *   latest/<line>.json          current sailings and fares
+ *   history/<line>/<month>.ndjson  one row each time a fare changes; a price holds until the next row
+ *   status.json                 last run and last good read of every line
+ *
+ * A failed run never replaces good data. A partial run updates what it saw and keeps the rest.
+ */
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Fare, LineFile, RunReport, Sailing } from './types.ts';
+
+/** [date, sailing id, cabin, currency, amount in minor units, or null once the cabin is no longer offered] */
+export type HistoryRow = [string, string, string, string, number | null];
+export interface LineStatus extends RunReport { lastGoodAt: string | null }
+
+const readJson = <T>(path: string): T | null => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+
+export function changes(before: Sailing[], after: Sailing[], date: string): HistoryRow[] {
+  const old = new Map<string, { s: Sailing; f: Fare }>(before.flatMap(s => s.fares.map(f => [`${s.id}|${f.cabin}`, { s, f }] as const)));
+  const rows: HistoryRow[] = [];
+  for (const s of after) for (const f of s.fares) {
+    const key = `${s.id}|${f.cabin}`;
+    const was = old.get(key)?.f;
+    if (!was || was.amount !== f.amount || was.currency !== f.currency) rows.push([date, s.id, f.cabin, f.currency, f.amount]);
+    old.delete(key);
+  }
+  // Left over: offered before, not now. Sailings that have departed simply end.
+  for (const { s, f } of old.values()) if (s.sailDate >= date) rows.push([date, s.id, f.cabin, f.currency, null]);
+  return rows;
+}
+
+export function publish(dir: string, { report, file }: { report: RunReport; file: LineFile }): LineStatus {
+  const { line } = report;
+  const date = report.finishedAt.slice(0, 10);
+  const latestPath = join(dir, 'latest', `${line}.json`);
+  const statusPath = join(dir, 'status.json');
+  const previous = readJson<LineFile>(latestPath);
+  const statuses = readJson<Record<string, LineStatus>>(statusPath) ?? {};
+  let { status, message } = report;
+
+  const upcoming = (previous?.sailings ?? []).filter(s => s.sailDate >= date);
+  // Half the sailings vanishing overnight is a broken read, not a sale.
+  if (status === 'ok' && file.sailings.length < upcoming.length / 2) {
+    status = 'partial';
+    message = `only ${file.sailings.length} sailings, ${upcoming.length} known before`;
+  }
+
+  if (status !== 'failed') {
+    let sailings = file.sailings;
+    if (status === 'partial') {
+      const seen = new Set(sailings.map(s => s.id));
+      sailings = [...sailings, ...upcoming.filter(s => !seen.has(s.id))].sort((a, b) => a.id < b.id ? -1 : 1);
+    }
+    const rows = changes(upcoming, sailings, date);
+    if (rows.length) {
+      mkdirSync(join(dir, 'history', line), { recursive: true });
+      appendFileSync(join(dir, 'history', line, `${date.slice(0, 7)}.ndjson`), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+    }
+    mkdirSync(join(dir, 'latest'), { recursive: true });
+    // One sailing per line keeps the daily git differences small.
+    const { sailings: _, ...head } = file;
+    writeFileSync(latestPath, `${JSON.stringify(head).slice(0, -1)},"sailings":[\n${sailings.map(s => JSON.stringify(s)).join(',\n')}\n]}\n`);
+  }
+
+  const result: LineStatus = {
+    ...report, status, message,
+    lastGoodAt: status === 'ok' ? report.finishedAt : statuses[line]?.lastGoodAt ?? null,
+  };
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(statusPath, JSON.stringify({ ...statuses, [line]: result }, null, 2) + '\n');
+  return result;
+}

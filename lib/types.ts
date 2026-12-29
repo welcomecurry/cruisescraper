@@ -1,0 +1,87 @@
+export const CABINS = ['INTERIOR', 'OCEANVIEW', 'BALCONY', 'MINI_SUITE', 'SUITE'] as const;
+export type Cabin = (typeof CABINS)[number];
+
+/** What a scraper hands over: close to the source, not yet checked. */
+export interface RawFare {
+  cabin: Cabin;
+  /** Per person, two people sharing, in major units (dollars, not cents). */
+  price: unknown;
+  currency?: string;
+}
+export interface RawSailing {
+  code: string;
+  sailDate: string;
+  returnDate?: string | null;
+  nights?: unknown;
+  ship?: string | null;
+  itinerary?: string | null;
+  departurePort?: string | null;
+  departurePortCode?: string | null;
+  region?: string | null;
+  ports?: unknown[];
+  bookingUrl?: string | null;
+  fares: RawFare[];
+}
+
+/** What gets saved and what the app reads. Changing this means changing SCHEMA_VERSION. */
+export const SCHEMA_VERSION = 1;
+export interface Fare {
+  cabin: Cabin;
+  /** Per person, two people sharing, in minor units (cents). */
+  amount: number;
+  currency: string;
+}
+export interface Sailing {
+  /** line:code:sailDate */
+  id: string;
+  code: string;
+  ship: string | null;
+  itinerary: string | null;
+  departurePort: string | null;
+  departurePortCode: string | null;
+  region: string | null;
+  nights: number | null;
+  sailDate: string;
+  returnDate: string | null;
+  ports: string[];
+  bookingUrl: string | null;
+  fares: Fare[];
+}
+export interface LineFile {
+  schema: number;
+  line: string;
+  market: string;
+  checkedAt: string;
+  sailings: Sailing[];
+}
+
+export type RunStatus = 'ok' | 'partial' | 'failed';
+export interface RunReport {
+  line: string;
+  market: string;
+  status: RunStatus;
+  startedAt: string;
+  finishedAt: string;
+  sailings: number;
+  fares: number;
+  rejected: number;
+  /** Itineraries or cruises the site says it has, against how many were read. */
+  expected: number | null;
+  read: number | null;
+  message: string | null;
+}
+
+export interface Context {
+  log: (message: string) => void;
+  add: (sailing: RawSailing) => void;
+  /** Say how much the site claims to have, so a short read is noticed. */
+  coverage: (read: number, expected: number) => void;
+  /** True once the time budget is used up. Stop and keep what was read. */
+  outOfTime: () => boolean;
+}
+export interface Scraper {
+  line: string;
+  /** Fewer sailings than this means the read went wrong. */
+  minSailings: number;
+  scrape: (ctx: Context) => Promise<void>;
+}

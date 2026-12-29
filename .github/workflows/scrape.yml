@@ -5,63 +5,61 @@ on:
     - cron: '0 4 * * *'
   workflow_dispatch:
 
-env:
-  TRACKER_API_URL:    ${{ secrets.TRACKER_API_URL }}
-  TRACKER_API_SECRET: ${{ secrets.TRACKER_API_SECRET }}
+permissions:
+  contents: read
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
 
 jobs:
-
-  royal-caribbean:
-    name: Royal Caribbean
+  scrape:
+    name: ${{ matrix.line }}
     runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        line: [royal-caribbean, celebrity, ncl, carnival, holland-america, msc, virgin-voyages]
     steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install -g tsx
-      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/royal-caribbean.ts"
-      - run: tsx scraper.ts
-        timeout-minutes: 90
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - if: contains(fromJSON('["msc", "virgin-voyages"]'), matrix.line)
+        run: npm ci && npx playwright install chromium --with-deps --only-shell
+      # Stops itself after 40 minutes and keeps what it read, well before the job is killed.
+      - run: node run.ts ${{ matrix.line }}
+        env: { BUDGET_MINUTES: '40' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'result-${{ matrix.line }}', path: out/, retention-days: 7, if-no-files-found: ignore }
 
-  celebrity:
-    name: Celebrity Cruises
+  publish:
+    name: Save fares
+    needs: scrape
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install -g tsx
-      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/celebrity.ts"
-      - run: tsx scraper.ts
-        timeout-minutes: 90
-
-  ncl:
-    name: Norwegian Cruise Line
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install -g tsx
-      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/ncl.ts"
-      - run: tsx scraper.ts
-        timeout-minutes: 60
-
-  carnival:
-    name: Carnival Cruise Line
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install -g tsx
-      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/carnival.ts"
-      - run: tsx scraper.ts
-        timeout-minutes: 30
-
-  holland-america:
-    name: Holland America Line
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm install -g tsx
-      - run: curl -sf -o scraper.ts "$TRACKER_API_URL/scrapers/holland-america.ts"
-      - run: tsx scraper.ts
-        timeout-minutes: 30
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@v5
+        with: { pattern: 'result-*', path: results, merge-multiple: true }
+      - name: Merge with the saved data
+        run: |
+          if git fetch --depth 1 origin data; then
+            git worktree add data FETCH_HEAD
+          else
+            git worktree add --detach data && git -C data checkout --orphan data-new && git -C data rm -rfq .
+          fi
+          node publish.ts results data | tee -a "$GITHUB_STEP_SUMMARY"
+      # Test runs from other branches show the summary but save nothing.
+      - if: github.ref == 'refs/heads/main'
+        working-directory: data
+        run: |
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Fares $(date -u +%F)" && git push origin HEAD:refs/heads/data
