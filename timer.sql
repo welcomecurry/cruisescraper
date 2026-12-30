@@ -20,7 +20,7 @@ begin
   select decrypted_secret into token from vault.decrypted_secrets where name = 'scraper_timer';
   if token is null then raise exception 'The Vault has no secret named scraper_timer'; end if;
   return net.http_post(
-    url := 'https://api.github.com/repos/welcomecurry/cruisescraper/actions/workflows/' || workflow || '/dispatches',
+    url := 'https://api.github.com/repos/welcomecurry/JollyRoger/actions/workflows/' || workflow || '/dispatches',
     body := '{"ref":"main","inputs":{"only_if_due":"true"}}'::jsonb,
     headers := jsonb_build_object('Authorization', 'Bearer ' || token, 'Accept', 'application/vnd.github+json',
       'Content-Type', 'application/json', 'User-Agent', 'scraper-timer'),
