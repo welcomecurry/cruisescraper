@@ -45,14 +45,14 @@
     "line": "azamara",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2026-12-30T10:40:42.249Z",
-    "finishedAt": "2026-12-30T10:42:46.878Z",
+    "startedAt": "2026-12-30T22:38:21.092Z",
+    "finishedAt": "2026-12-30T22:40:16.696Z",
     "sailings": 527,
-    "fares": 1778,
+    "fares": 1772,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-30T10:42:46.878Z"
+    "lastGoodAt": "2026-12-30T22:40:16.696Z"
   }
 }

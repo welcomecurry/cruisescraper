@@ -3,15 +3,15 @@
     "line": "carnival",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2026-12-30T18:32:30.576Z",
-    "finishedAt": "2026-12-30T18:32:43.090Z",
-    "sailings": 3748,
-    "fares": 14779,
+    "startedAt": "2026-12-30T22:32:28.084Z",
+    "finishedAt": "2026-12-30T22:32:35.306Z",
+    "sailings": 3745,
+    "fares": 14775,
     "rejected": 0,
     "expected": null,
     "read": null,
     "message": null,
-    "lastGoodAt": "2026-12-30T18:32:43.090Z"
+    "lastGoodAt": "2026-12-30T22:32:35.306Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -152,5 +152,19 @@
     "read": 1031,
     "message": null,
     "lastGoodAt": "2026-12-30T18:33:03.369Z"
+  },
+  "virgin-voyages": {
+    "line": "virgin-voyages",
+    "market": "AU",
+    "status": "ok",
+    "startedAt": "2026-12-30T22:32:28.090Z",
+    "finishedAt": "2026-12-30T22:51:00.671Z",
+    "sailings": 409,
+    "fares": 1533,
+    "rejected": 0,
+    "expected": 409,
+    "read": 409,
+    "message": null,
+    "lastGoodAt": "2026-12-30T22:51:00.671Z"
   }
 }

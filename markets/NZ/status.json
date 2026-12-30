@@ -31,15 +31,15 @@
     "line": "msc",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-30T10:37:54.834Z",
-    "finishedAt": "2026-12-30T10:43:31.594Z",
-    "sailings": 6505,
-    "fares": 24418,
+    "startedAt": "2026-12-30T22:32:28.060Z",
+    "finishedAt": "2026-12-30T22:39:40.590Z",
+    "sailings": 6487,
+    "fares": 24314,
     "rejected": 0,
-    "expected": 6505,
-    "read": 6505,
+    "expected": 6487,
+    "read": 6487,
     "message": null,
-    "lastGoodAt": "2026-12-30T10:43:31.594Z"
+    "lastGoodAt": "2026-12-30T22:39:40.590Z"
   },
   "azamara": {
     "line": "azamara",
