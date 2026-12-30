@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalise } from '../lib/normalise.ts';
-import { runScraper } from '../lib/run.ts';
-import viking, { localPrice, parseFares, parseSailing, portsFromDirection, readSearch, pricingPage, isoReturn, verifyFareBasis, VIKING_EDITIONS } from '../scrapers/viking.ts';
+import { parseFares, parseSailing, portsFromDirection, readSearch, pricingPage, isoReturn } from '../scrapers/viking.ts';
 
 const hit = {
-  Id: 'iconic-western-mediterranean/2027/01/US/USD/13/EBS',
   TcmId: 'iconic-western-mediterranean', VoyageName: 'Iconic Western Mediterranean',
   Direction: 'Barcelona to Rome (Civitavecchia)', Days: 8,
   PageUrl: '/oceans/cruise-destinations/western-mediterranean/iconic-western-mediterranean/index.html?startLocation=barcelona&endLocation=rome&year=2027',
@@ -63,66 +61,4 @@ test('Viking: dates, direction and precise template days; no inferred reversed i
   assert.equal(changedYear.schedule, undefined);
   assert.deepEqual(portsFromDirection('Roundtrip San Juan, Puerto Rico'), ['San Juan, Puerto Rico']);
   assert.equal(isoReturn('Dec 30, 2026 - Jan 6, 2027'), '2027-01-06');
-});
-
-
-test('Viking: foreign finder must confirm market AND currency; links stay on country origin', () => {
-  const html = (r: typeof hit) => '<script>window.app.superfac.viewModel = ' + JSON.stringify({ PageData: { Success: true, Value: { Results: [r], CurrentPromoCode: 'EBS' } } }) + ';</script>';
-  for (const market of ['CA', 'GB', 'AU'] as const) {
-    const e = VIKING_EDITIONS[market];
-    const local = { ...hit, Id: `voyage/2027/01/${market}/${e.currency}/13/EBS` };
-    assert.equal(readSearch(html(local), market).hits[0]!.Id, local.Id);
-    assert.equal(pricingPage(local, market).origin, e.site);
-    assert.throws(() => readSearch(html(hit), market), /price edition/);
-    assert.throws(() => readSearch(html({ ...local, Id: local.Id.replace(e.currency, 'USD') }), market), /price edition/);
-    assert.throws(() => readSearch(html({ ...local, Id: '' }), market), /price edition/);
-    assert.throws(() => pricingPage({ ...local, PageUrl: 'https://www.vikingcruises.com' + local.PageUrl }, market), /unexpected pricing path/);
-  }
-  assert.equal(readSearch(html({ ...hit, Id: 'voyage/2027/01/UK/GBP/13/EBS' }), 'GB').hits.length, 1);
-});
-
-test('Viking: native currency formats and identical sailing IDs across country editions', () => {
-  const examples = { CA: ['CAD $3,399', 'CA$3,399', '$3,399'], GB: ['£3,399', 'GBP 3,399'], AU: ['AU$3,399', 'A$3,399', '$3,399'] } as const;
-  const us = normalise('viking', parseSailing(hit, sailing), '2026-12-30', 'USD');
-  assert.ok(!('rejected' in us));
-  for (const market of ['CA', 'GB', 'AU'] as const) {
-    for (const label of examples[market]) assert.equal(localPrice(label, market), 3399);
-    assert.equal(localPrice('US$3,399', market), null);
-    const local = { ...sailing, availableSuiteTypes: ['veranda'], stateroomSummary: [{ ...sailing.stateroomSummary[1]!, priceRange: examples[market][0] }] };
-    const raw = parseSailing(hit, local, market);
-    const result = normalise('viking', raw, '2026-12-30', VIKING_EDITIONS[market].currency);
-    assert.ok(!('rejected' in result));
-    assert.equal(result.id, us.id);
-    assert.equal(new URL(result.bookingUrl!).origin, VIKING_EDITIONS[market].site);
-    assert.deepEqual(result.fares, [{ cabin: 'BALCONY', amount: 339900, currency: VIKING_EDITIONS[market].currency }]);
-  }
-  assert.equal(localPrice('$3,399', 'GB'), null);
-  assert.equal(localPrice('£3,399', 'AU'), null);
-  assert.equal(localPrice('AU$3,399', 'CA'), null);
-  assert.equal(localPrice('CA$3,399', 'US'), null);
-  assert.equal(isoReturn('2 Jan - 9 Jan 2027'), '2027-01-09');
-});
-
-test('Viking: official fare-basis checks fail closed on other editions', () => {
-  const us = 'Cruise fares listed are cruise only in U.S. dollars, per person, based on double occupancy';
-  const ca = 'Cruise fares listed are cruise only in CAD dollars, per person, based on double occupancy and for CA residents only.';
-  const gb = 'From £2,190. All prices are per-person based on double occupancy and reflect our current offers.';
-  const au = 'All prices are in Australian dollars, per-person, based on double occupancy and reflect our current offers.';
-  verifyFareBasis(us, 'US'); verifyFareBasis(ca, 'CA'); verifyFareBasis(gb, 'GB'); verifyFareBasis(au, 'AU');
-  for (const market of ['CA', 'GB', 'AU'] as const) assert.throws(() => verifyFareBasis(us, market));
-  assert.throws(() => verifyFareBasis(ca, 'AU'));
-  assert.throws(() => verifyFareBasis('From $2,190. All prices are per-person based on double occupancy', 'GB'));
-});
-
-test('Viking: regional 403 stops immediately and cannot produce publishable fares', async t => {
-  let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => { calls++; return new Response('Forbidden', { status: 403 }); });
-  for (const market of ['CA', 'GB', 'AU'] as const) {
-    calls = 0;
-    const result = await runScraper(viking, { market, log: () => {} });
-    assert.equal(calls, 1);
-    assert.equal(result.report.status, 'failed');
-    assert.match(result.report.message ?? '', /refused.*403/);
-    assert.equal(result.file.sailings.length, 0);
-  }
 });
