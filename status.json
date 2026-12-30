@@ -227,14 +227,14 @@
     "line": "oceania",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-30T01:17:21.450Z",
-    "finishedAt": "2026-12-30T02:57:34.123Z",
+    "startedAt": "2026-12-30T03:17:25.343Z",
+    "finishedAt": "2026-12-30T04:58:14.950Z",
     "sailings": 566,
     "fares": 1614,
     "rejected": 0,
     "expected": 566,
     "read": 566,
     "message": null,
-    "lastGoodAt": "2026-12-30T02:57:34.123Z"
+    "lastGoodAt": "2026-12-30T04:58:14.950Z"
   }
 }
