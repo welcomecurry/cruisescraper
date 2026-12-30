@@ -17,15 +17,15 @@
     "line": "celebrity",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-30T03:17:25.728Z",
-    "finishedAt": "2026-12-30T03:26:28.694Z",
-    "sailings": 1233,
-    "fares": 4612,
+    "startedAt": "2026-12-30T15:14:19.360Z",
+    "finishedAt": "2026-12-30T15:27:13.254Z",
+    "sailings": 1160,
+    "fares": 4392,
     "rejected": 0,
-    "expected": 2215,
-    "read": 2215,
+    "expected": 2223,
+    "read": 2223,
     "message": null,
-    "lastGoodAt": "2026-12-30T03:26:28.694Z"
+    "lastGoodAt": "2026-12-30T15:27:13.254Z"
   },
   "msc": {
     "line": "msc",
@@ -58,15 +58,15 @@
   "explora": {
     "line": "explora",
     "market": "NZ",
-    "status": "failed",
-    "startedAt": "2026-12-29T21:25:13.296Z",
-    "finishedAt": "2026-12-29T21:25:13.310Z",
-    "sailings": 0,
-    "fares": 0,
+    "status": "ok",
+    "startedAt": "2026-12-30T14:32:26.648Z",
+    "finishedAt": "2026-12-30T14:32:32.263Z",
+    "sailings": 784,
+    "fares": 784,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "explorajourneys.com/nz/en/journey.sitemap.xml asked us to wait 30 minutes; only 0 sailings, expected at least 150",
-    "lastGoodAt": null
+    "expected": 784,
+    "read": 784,
+    "message": null,
+    "lastGoodAt": "2026-12-30T14:32:32.263Z"
   }
 }

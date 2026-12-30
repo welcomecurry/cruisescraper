@@ -3,29 +3,29 @@
     "line": "celebrity",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2026-12-30T02:53:16.065Z",
-    "finishedAt": "2026-12-30T03:07:40.045Z",
-    "sailings": 1782,
-    "fares": 6331,
+    "startedAt": "2026-12-30T14:43:05.955Z",
+    "finishedAt": "2026-12-30T14:57:51.892Z",
+    "sailings": 1779,
+    "fares": 6327,
     "rejected": 0,
-    "expected": 2217,
-    "read": 2217,
+    "expected": 2214,
+    "read": 2214,
     "message": null,
-    "lastGoodAt": "2026-12-30T03:07:40.045Z"
+    "lastGoodAt": "2026-12-30T14:57:51.892Z"
   },
   "ncl": {
     "line": "ncl",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2026-12-30T02:39:48.160Z",
-    "finishedAt": "2026-12-30T02:43:31.283Z",
+    "startedAt": "2026-12-30T14:40:26.019Z",
+    "finishedAt": "2026-12-30T14:44:37.360Z",
     "sailings": 2192,
     "fares": 10685,
     "rejected": 0,
     "expected": 875,
     "read": 875,
     "message": null,
-    "lastGoodAt": "2026-12-30T02:43:31.283Z"
+    "lastGoodAt": "2026-12-30T14:44:37.360Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -59,15 +59,15 @@
     "line": "crystal",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2026-12-30T06:32:28.392Z",
-    "finishedAt": "2026-12-30T06:33:38.306Z",
+    "startedAt": "2026-12-30T14:32:26.646Z",
+    "finishedAt": "2026-12-30T14:33:36.363Z",
     "sailings": 300,
-    "fares": 687,
+    "fares": 686,
     "rejected": 0,
     "expected": 300,
     "read": 300,
     "message": null,
-    "lastGoodAt": "2026-12-30T06:33:38.306Z"
+    "lastGoodAt": "2026-12-30T14:33:36.363Z"
   },
   "explora": {
     "line": "explora",
@@ -87,28 +87,28 @@
     "line": "holland-america",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2026-12-30T06:32:28.396Z",
-    "finishedAt": "2026-12-30T06:33:05.087Z",
+    "startedAt": "2026-12-30T14:32:26.651Z",
+    "finishedAt": "2026-12-30T14:33:02.265Z",
     "sailings": 1168,
-    "fares": 4944,
+    "fares": 4943,
     "rejected": 0,
     "expected": 2323,
     "read": 2323,
     "message": null,
-    "lastGoodAt": "2026-12-30T06:33:05.087Z"
+    "lastGoodAt": "2026-12-30T14:33:02.265Z"
   },
   "seabourn": {
     "line": "seabourn",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2026-12-30T06:32:28.397Z",
-    "finishedAt": "2026-12-30T06:32:42.954Z",
+    "startedAt": "2026-12-30T14:32:26.652Z",
+    "finishedAt": "2026-12-30T14:32:41.977Z",
     "sailings": 838,
     "fares": 1639,
     "rejected": 0,
     "expected": 1031,
     "read": 1031,
     "message": null,
-    "lastGoodAt": "2026-12-30T06:32:42.954Z"
+    "lastGoodAt": "2026-12-30T14:32:41.977Z"
   }
 }

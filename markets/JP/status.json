@@ -3,15 +3,15 @@
     "line": "celebrity",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2026-12-30T02:43:16.931Z",
-    "finishedAt": "2026-12-30T02:53:16.055Z",
+    "startedAt": "2026-12-30T14:32:34.855Z",
+    "finishedAt": "2026-12-30T14:43:05.941Z",
     "sailings": 1785,
-    "fares": 6333,
+    "fares": 6345,
     "rejected": 0,
     "expected": 2214,
     "read": 2214,
     "message": null,
-    "lastGoodAt": "2026-12-30T02:53:16.055Z"
+    "lastGoodAt": "2026-12-30T14:43:05.941Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -31,14 +31,14 @@
     "line": "cunard",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2026-12-30T06:32:28.391Z",
-    "finishedAt": "2026-12-30T06:34:07.028Z",
-    "sailings": 519,
-    "fares": 671,
+    "startedAt": "2026-12-30T14:32:26.645Z",
+    "finishedAt": "2026-12-30T14:34:17.627Z",
+    "sailings": 524,
+    "fares": 678,
     "rejected": 0,
-    "expected": 519,
-    "read": 519,
+    "expected": 524,
+    "read": 524,
     "message": null,
-    "lastGoodAt": "2026-12-30T06:34:07.028Z"
+    "lastGoodAt": "2026-12-30T14:34:17.627Z"
   }
 }
