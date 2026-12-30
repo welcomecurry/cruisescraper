@@ -1,5 +1,5 @@
 /**
- * Viking Ocean, US direct Special Cruise Fare (per guest sharing; air excluded).
+ * Viking Ocean, direct public fares by country (per guest sharing).
  * The public finder embeds the same itinerary results displayed by the site.
  * Its Dates & Pricing page requests /Core/DnPCruiseFullInfo?v=11 using the
  * ordinary anonymous visit's verification token and cookies. One such read
@@ -8,10 +8,25 @@
  */
 import { fetchText, RefusedError, sleep, UnexpectedResponseError } from '../lib/http.ts';
 import type { Cabin, RawFare, RawSailing, Scraper, Stop } from '../lib/types.ts';
+import type { Market } from '../lib/markets.ts';
 
-const SITE = 'https://www.vikingcruises.com';
-const SEARCH = SITE + '/oceans/search-cruises/index.html';
-const PRICING = SITE + '/oceans/Core/DnPCruiseFullInfo?v=11';
+export const VIKING_EDITIONS = {
+  US: { site: 'https://www.vikingcruises.com', currency: 'USD', ids: ['US'],
+    basis: 'Viking US special cruise-only fare per person double occupancy, lowest available room-type summary; airfare excluded' },
+  CA: { site: 'https://www.vikingcruisescanada.com', currency: 'CAD', ids: ['CA'],
+    basis: 'Viking Canada special cruise-only fare per person double occupancy, lowest available room-type summary; airfare excluded' },
+  GB: { site: 'https://www.vikingcruises.co.uk', currency: 'GBP', ids: ['GB', 'UK'],
+    basis: 'Viking UK advertised fare per person double occupancy, lowest available room-type summary; different inclusions (flights and gratuities)' },
+  AU: { site: 'https://www.vikingcruises.com.au', currency: 'AUD', ids: ['AU'],
+    basis: 'Viking Australia advertised fare per person double occupancy, lowest available room-type summary; offer-specific flight and gratuity inclusions' },
+} as const;
+export type VikingMarket = keyof typeof VIKING_EDITIONS;
+const editionOf = (market: Market) => {
+  if (!Object.hasOwn(VIKING_EDITIONS, market)) throw new UnexpectedResponseError(`Viking does not have a verified website edition for ${market}`);
+  return VIKING_EDITIONS[market as VikingMarket];
+};
+const SEARCH_PATH = '/oceans/search-cruises/index.html';
+const PRICING_PATH = '/oceans/Core/DnPCruiseFullInfo?v=11';
 const USER_AGENT = 'fare-checker/2.0';
 const PACE = 1500;
 type Hit = {
@@ -56,7 +71,7 @@ export function embeddedObject(html: string, marker: RegExp): any {
   throw new UnexpectedResponseError('Viking finder JSON is incomplete');
 }
 
-export function readSearch(html: string): { hits: Hit[]; offerCode: string } {
+export function readSearch(html: string, market: VikingMarket = 'US'): { hits: Hit[]; offerCode: string } {
   const model = embeddedObject(html, /window\.app\.superfac\.viewModel\s*=\s*/);
   const value = model.PageData?.Value;
   const results: Hit[] = value?.Results;
@@ -64,8 +79,11 @@ export function readSearch(html: string): { hits: Hit[]; offerCode: string } {
       || results.some(r => !r.TcmId || !r.VoyageName || !r.PageUrl || !r.Direction)) {
     throw new UnexpectedResponseError('Viking returned no complete public itineraries');
   }
-  if (results.some(r => r.Id && !r.Id.includes('/US/USD/'))) {
-    throw new UnexpectedResponseError('Viking finder returned a non-US/USD price edition');
+  const edition = editionOf(market);
+  // Every sale-price identifier names the market AND currency. Do not accept a
+  // redirect, missing identity, USD fallback or a currency-converted estimate.
+  if (results.some(r => !r.Id || !edition.ids.some(country => r.Id!.includes(`/${country}/${edition.currency}/`)))) {
+    throw new UnexpectedResponseError(`Viking finder did not confirm the ${market}/${edition.currency} price edition`);
   }
   if (!results.every(r => /^\/oceans\/cruise-destinations\//.test(r.PageUrl))) {
     throw new UnexpectedResponseError('Viking finder returned a non-ocean itinerary');
@@ -90,10 +108,11 @@ export function readSearch(html: string): { hits: Hit[]; offerCode: string } {
   return { hits, offerCode: value.CurrentPromoCode };
 }
 
-export function pricingPage(hit: Hit): URL {
-  const u = new URL(hit.PageUrl, SITE);
+export function pricingPage(hit: Hit, market: VikingMarket = 'US'): URL {
+  const site = editionOf(market).site;
+  const u = new URL(hit.PageUrl, site);
   // The itinerary navigation uses the same public route and query on pricing.html.
-  if (u.origin !== SITE || !u.pathname.startsWith('/oceans/cruise-destinations/') || !u.pathname.endsWith('/index.html')) {
+  if (u.origin !== site || !u.pathname.startsWith('/oceans/cruise-destinations/') || !u.pathname.endsWith('/index.html')) {
     throw new UnexpectedResponseError('Viking finder yielded an unexpected pricing path');
   }
   u.pathname = u.pathname.replace(/\/index\.html$/, '/pricing.html');
@@ -108,16 +127,24 @@ export function cabinFor(type: string): Cabin | null {
 
 const available = (v: string) => /^(?:available|limited availability|\d+\s+left|guaranteed|guarantee|gty)$/i.test(v.trim());
 const unavailable = (v: string) => /^(?:sold out|wait\s*list(?:ed)?|unavailable|not available)$/i.test(v.trim());
-const usd = (v: string): number | null => {
-  const m = v.trim().match(/^\$([\d,]+)(?:\.(\d{2}))?$/);
+// A bare dollar sign is only accepted in a previously verified local edition.
+// A distinct currency prefix is never relabelled as a different market.
+export function localPrice(v: string, market: VikingMarket): number | null {
+  const prefixes: Record<VikingMarket, RegExp> = {
+    US: /^(?:US\s*\$|USD\s*\$?|\$)\s*([\d,]+)(?:\.(\d{2}))?$/i,
+    CA: /^(?:CA\s*\$|C\$|CAD\s*\$?|\$)\s*([\d,]+)(?:\.(\d{2}))?$/i,
+    GB: /^(?:£|GBP\s*£?)\s*([\d,]+)(?:\.(\d{2}))?$/i,
+    AU: /^(?:AU\s*\$|A\$|AUD\s*\$?|\$)\s*([\d,]+)(?:\.(\d{2}))?$/i,
+  };
+  const m = v.trim().match(prefixes[market]);
   if (!m) return null;
   const amount = Number(m[1]!.replaceAll(',', '') + (m[2] ? '.' + m[2] : ''));
   return Number.isFinite(amount) && amount > 0 ? amount : null;
-};
+}
 
 /** Room filter summaries are the displayed price, unlike the unspecific header from-price.
  * Never map that unspecific lead price to a balcony or assume a missing category is sold out. */
-export function parseFares(s: Voyage): { fares: RawFare[]; soldOut?: Cabin[] | 'all' } {
+export function parseFares(s: Voyage, market: VikingMarket = 'US'): { fares: RawFare[]; soldOut?: Cabin[] | 'all' } {
   if (s.soldOut === true) return { fares: [], soldOut: 'all' };
   if (!Array.isArray(s.stateroomSummary) || !Array.isArray(s.availableSuiteTypes)) {
     throw new UnexpectedResponseError('Viking sailing has no room-type availability summary');
@@ -128,10 +155,10 @@ export function parseFares(s: Voyage): { fares: RawFare[]; soldOut?: Cabin[] | '
     if (!cabin || typeof row.availability !== 'string') continue;
     if (unavailable(row.availability)) { gone.push(cabin); continue; }
     if (!available(row.availability) || !s.availableSuiteTypes.includes(row.typeName)) continue;
-    const price = usd(row.priceRange ?? '');
+    const price = localPrice(row.priceRange ?? '', market);
     // Viking's filter sorts by lowestCruisePrice but displays priceRange.
     // If they disagree do not publish an ambiguous fare.
-    if (price !== null && price === row.lowestCruisePrice) fares.push({ cabin, price, currency: 'USD' });
+    if (price !== null && price === row.lowestCruisePrice) fares.push({ cabin, price, currency: editionOf(market).currency });
   }
   return { fares, ...(gone.length && { soldOut: gone }) };
 }
@@ -141,7 +168,7 @@ export function isoDeparture(v: string): string {
   return v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8);
 }
 export function isoReturn(v: string): string | null {
-  const last = v?.match(/([A-Za-z]{3,9} \d{1,2}, \d{4})\s*$/)?.[1];
+  const last = v?.match(/([A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9},? \d{4})\s*$/)?.[1];
   if (!last) return null;
   const d = Date.parse(last + ' UTC');
   return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 10) : null;
@@ -164,7 +191,7 @@ function templateYear(hit: Hit): string | null {
   return hit.ItineraryTcmId?.match(/^(\d{4})-/)?.[1] ?? null;
 }
 const sameDirection = (a: string, b: string) => a.toLocaleLowerCase().replace(/\s+/g, ' ').trim() === b.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
-export function parseSailing(hit: Hit, v: Voyage): RawSailing {
+export function parseSailing(hit: Hit, v: Voyage, market: VikingMarket = 'US'): RawSailing {
   if (!v.sailingKey || !v.PackageCode || !v.cruiseDirection || !v.shipType) throw new UnexpectedResponseError('Viking sailing missing stable identity or ship');
   const sailDate = isoDeparture(v.DepartureDateString), returnDate = isoReturn(v.cruiseDurationWithYear);
   const nights = returnDate ? Math.round((Date.parse(returnDate) - Date.parse(sailDate)) / 86400000) : null;
@@ -174,7 +201,7 @@ export function parseSailing(hit: Hit, v: Voyage): RawSailing {
   const same = sameDirection(hit.Direction, v.cruiseDirection) && templateYear(hit) === sailDate.slice(0, 4);
   const schedule = same ? scheduleOf(hit) : [];
   const ports = same && schedule.length ? schedule.flatMap(s => s.port ?? []).filter((p, i, list) => p !== list[i - 1]) : direction;
-  const booking = pricingPage(hit);
+  const booking = pricingPage(hit, market);
   booking.searchParams.set('year', sailDate.slice(0, 4));
   booking.searchParams.set('dnpYear', sailDate.slice(0, 4));
   // Viking's own pricing page expands a specific sailing by its PackageCode.
@@ -185,7 +212,7 @@ export function parseSailing(hit: Hit, v: Voyage): RawSailing {
     departurePort: direction[0] ?? (same ? ports[0] : undefined),
     region: hit.Regions?.join(' / '), ports,
     ...(schedule.length && { schedule }), bookingUrl: booking.href,
-    ...parseFares(v),
+    ...parseFares(v, market),
   };
 }
 
@@ -204,6 +231,10 @@ async function publicRequest(url: string, init: RequestInit = {}): Promise<Respo
     await res.body?.cancel();
     throw new RefusedError(`Viking refused the request (${res.status}); stop the run`);
   }
+  if (res.url && new URL(res.url).origin !== new URL(url).origin) {
+    await res.body?.cancel();
+    throw new UnexpectedResponseError('Viking redirected to another website edition');
+  }
   if (!res.ok) {
     await res.body?.cancel();
     throw new UnexpectedResponseError(`Viking returned HTTP ${res.status}`);
@@ -211,27 +242,40 @@ async function publicRequest(url: string, init: RequestInit = {}): Promise<Respo
   return res;
 }
 
-async function anonymousSession(page: URL) {
+/** Require the public pricing page's own per-person/double-occupancy terms.
+ * CA explicitly separates the cruise from airfare; UK/AU may have different
+ * inclusions. We do not assert that these bundles are like-for-like with US. */
+export function verifyFareBasis(html: string, market: VikingMarket): void {
+  const plain = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+  const confirmed = market === 'US'
+    ? /cruise fares listed are cruise only in U\.S\. dollars, per person, based on double occupancy/i.test(plain)
+    : market === 'CA'
+      ? /cruise fares listed are cruise only in (?:CAD|CA|Canadian) dollars, per person, based on double occupancy/i.test(plain)
+      : market === 'GB'
+        ? /prices are per[- ]person based on double occupancy/i.test(plain) && /(?:£|&pound;|&#163;)\s*[\d,]+/.test(plain)
+        : /prices are (?:per[- ]person, in Australian dollars, based on double occupancy|in Australian dollars, per[- ]person, based on double occupancy)/i.test(plain);
+  if (!confirmed) throw new UnexpectedResponseError(`Viking pricing page does not confirm ${editionOf(market).currency} double-occupancy fare basis`);
+}
+
+async function anonymousSession(page: URL, market: VikingMarket) {
   const res = await publicRequest(page.href, { headers: { Accept: 'text/html' } });
   const html = await res.text();
-  if (!/cruise fares listed are cruise only in U\.S\. dollars, per person, based on double occupancy/i.test(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '))) {
-    throw new UnexpectedResponseError('Viking pricing page does not confirm USD double-occupancy cruise fare basis');
-  }
+  verifyFareBasis(html, market);
   const token = tokenOf(html);
   const Cookie = res.headers.getSetCookie().map(c => c.split(';')[0]!).join('; ');
   if (!Cookie) throw new UnexpectedResponseError('Viking pricing page has no anonymous session cookies');
   return { token, Cookie, referer: page.href };
 }
 
-async function fullInfo(hit: Hit, offerCode: string, session: Awaited<ReturnType<typeof anonymousSession>>): Promise<Answer> {
-  const res = await publicRequest(PRICING, {
+async function fullInfo(hit: Hit, offerCode: string, session: Awaited<ReturnType<typeof anonymousSession>>, market: VikingMarket): Promise<Answer> {
+  const res = await publicRequest(editionOf(market).site + PRICING_PATH, {
     method: 'POST',
     headers: {
       Accept: 'application/json', 'Content-Type': 'application/json; charset=utf-8',
       'X-Requested-With': 'XMLHttpRequest', Referer: session.referer,
       RequestVerificationToken: session.token, Cookie: session.Cookie,
     },
-    body: JSON.stringify({ cruiseId: hit.TcmId, parameters: pricingPage(hit).search, offerCode }),
+    body: JSON.stringify({ cruiseId: hit.TcmId, parameters: pricingPage(hit, market).search, offerCode }),
   });
   const answer: Answer = await res.json();
   if (answer.cruiseId !== hit.TcmId || answer.cruiseErrorFlag || answer.RedirectUrl || answer.errors?.length || !Array.isArray(answer.cruises)) {
@@ -246,18 +290,28 @@ async function fullInfo(hit: Hit, offerCode: string, session: Awaited<ReturnType
 export default {
   line: 'viking',
   minSailings: 1000, // 2,022 unique dated sailings in the full US read on 2026-12-30.
-  priceBasis: 'Viking US special cruise-only fare per person double occupancy, lowest available room-type summary; airfare excluded',
+  // Foreign editions are manually runnable but not scheduled before a successful
+  // live read; all three refused normal public traffic on 2026-12-30.
+  markets: ['US', 'CA', 'GB', 'AU'],
+  priceBasis: market => editionOf(market).basis,
   async scrape(ctx) {
-    const { hits, offerCode } = readSearch(await fetchText(SEARCH, { attempts: 1 }));
-    ctx.log(`finder: ${hits.length} itinerary templates, public offer ${offerCode}`);
-    const session = await anonymousSession(pricingPage(hits[0]!));
+    const edition = editionOf(ctx.market);
+    const market = ctx.market as VikingMarket;
+    if (ctx.currency !== edition.currency) throw new UnexpectedResponseError('Viking runner currency does not match its country edition');
+    const searchUrl = edition.site + SEARCH_PATH;
+    // Retain the proven US path. Foreign sites require an exact-origin response.
+    const html = market === 'US' ? await fetchText(searchUrl, { attempts: 1 })
+      : await (await publicRequest(searchUrl, { headers: { Accept: 'text/html' } })).text();
+    const { hits, offerCode } = readSearch(html, market);
+    ctx.log(`finder: ${hits.length} itinerary templates, ${market}/${edition.currency}, public offer ${offerCode}`);
+    const session = await anonymousSession(pricingPage(hits[0]!, market), market);
     let read = 0, failures = 0;
     ctx.coverage(read, hits.length);
     for (const hit of hits) {
       if (ctx.outOfTime()) break;
       try {
-        const answer = await fullInfo(hit, offerCode, session);
-        for (const v of answer.cruises) ctx.add(parseSailing(hit, v));
+        const answer = await fullInfo(hit, offerCode, session, market);
+        for (const v of answer.cruises) ctx.add(parseSailing(hit, v, market));
         read++;
         failures = 0;
         ctx.coverage(read, hits.length);
