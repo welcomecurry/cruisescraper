@@ -249,6 +249,7 @@
     "expected": null,
     "read": null,
     "message": "www.vikingcruises.com/oceans/search-cruises/index.html refused the request (403); only 0 sailings, expected at least 1000",
-    "lastGoodAt": null
+    "lastGoodAt": "2026-12-30T18:33:23.187Z"
   }
 }
+
