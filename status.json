@@ -236,5 +236,19 @@
     "read": 566,
     "message": null,
     "lastGoodAt": "2026-12-30T18:57:40.771Z"
+  },
+  "viking": {
+    "line": "viking",
+    "market": "US",
+    "status": "failed",
+    "startedAt": "2026-12-30T19:07:24.896Z",
+    "finishedAt": "2026-12-30T19:07:25.090Z",
+    "sailings": 0,
+    "fares": 0,
+    "rejected": 0,
+    "expected": null,
+    "read": null,
+    "message": "www.vikingcruises.com/oceans/search-cruises/index.html refused the request (403); only 0 sailings, expected at least 1000",
+    "lastGoodAt": null
   }
 }
