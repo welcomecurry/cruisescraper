@@ -73,15 +73,15 @@
     "line": "virgin-voyages",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-30T19:37:31.397Z",
-    "finishedAt": "2026-12-30T19:52:54.592Z",
+    "startedAt": "2026-12-30T23:37:32.023Z",
+    "finishedAt": "2026-12-30T23:52:50.886Z",
     "sailings": 409,
-    "fares": 1533,
+    "fares": 1535,
     "rejected": 0,
     "expected": 409,
     "read": 409,
     "message": null,
-    "lastGoodAt": "2026-12-30T19:52:54.592Z"
+    "lastGoodAt": "2026-12-30T23:52:50.886Z"
   },
   "disney": {
     "line": "disney",
@@ -157,15 +157,15 @@
     "line": "silversea",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-30T19:37:31.403Z",
-    "finishedAt": "2026-12-30T19:45:44.946Z",
+    "startedAt": "2026-12-30T23:37:32.031Z",
+    "finishedAt": "2026-12-30T23:44:57.551Z",
     "sailings": 1070,
     "fares": 2560,
     "rejected": 0,
     "expected": 1070,
     "read": 1070,
     "message": null,
-    "lastGoodAt": "2026-12-30T19:45:44.946Z"
+    "lastGoodAt": "2026-12-30T23:44:57.551Z"
   },
   "azamara": {
     "line": "azamara",
@@ -213,15 +213,15 @@
     "line": "explora",
     "market": "US",
     "status": "ok",
-    "startedAt": "2026-12-30T19:37:31.355Z",
-    "finishedAt": "2026-12-30T19:37:36.871Z",
-    "sailings": 783,
-    "fares": 783,
+    "startedAt": "2026-12-30T23:37:31.973Z",
+    "finishedAt": "2026-12-30T23:37:37.174Z",
+    "sailings": 786,
+    "fares": 786,
     "rejected": 0,
-    "expected": 783,
-    "read": 783,
+    "expected": 786,
+    "read": 786,
     "message": null,
-    "lastGoodAt": "2026-12-30T19:37:36.871Z"
+    "lastGoodAt": "2026-12-30T23:37:37.174Z"
   },
   "oceania": {
     "line": "oceania",
