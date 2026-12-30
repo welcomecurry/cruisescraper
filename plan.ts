@@ -7,7 +7,7 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
 /** Read by the price check, every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
-  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages',
+  'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages', 'viking',
   // Its Canadian site stands in for the US one, which refuses.
   'msc:CA'];
 /** In a job of its own, every 4 hours: its site asks for 10 seconds between requests, so one read takes over an hour and a half. */
