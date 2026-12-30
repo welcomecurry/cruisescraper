@@ -2,8 +2,8 @@ import { MARKETS, type Market } from './markets.ts';
 import { checkSoldOut, normalise } from './normalise.ts';
 import { CABINS, SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
 
-/** The country whose file names a line's cruises in the app. MSC's US site refuses, so Canada's stands in. */
-const LEADS = (line: string): Market => line === 'msc' ? 'CA' : 'US';
+/** Lead market: MSC uses Canada; P&O is a UK-only line. Other lines use US. */
+const LEADS = (line: string): Market => line === 'msc' ? 'CA' : line === 'p-and-o' ? 'GB' : 'US';
 
 /** The site told us to stop, so its other countries wait for their next turn. */
 export const refused = ({ status, message }: RunReport) => status !== 'ok' && /refused|asked us to wait/i.test(message ?? '');

@@ -17,10 +17,10 @@ const MONTHS = 2;
  * The country that stands in for the US where a line has no US prices. In the app one country's file names a line's
  * sailings and keeps its price history: the US, or the first one it gets. So this one must arrive before the others.
  */
-const STANDS_IN: Record<string, string> = { msc: 'CA' };
+const STANDS_IN: Record<string, string> = { msc: 'CA', 'p-and-o': 'GB' };
 
 /** Read and saved, but not sent: amo has not approved these lines for the site yet. */
-const WAITING: string[] = [];
+const WAITING: string[] = ['p-and-o'];
 
 export interface Item {
   line: string;
@@ -79,7 +79,7 @@ export function readsToSend(dir: string, now = new Date(), days = 14): ReadRepor
     if (!existsSync(checks)) return [];
     const file = join(folder, 'status.json');
     const statuses = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Record<string, { finishedAt: string; message: string | null }> : {};
-    return readdirSync(checks).sort().flatMap((line) =>
+    return readdirSync(checks).filter(line => !WAITING.includes(line)).sort().flatMap((line) =>
       readdirSync(join(checks, line)).filter((f) => f.endsWith('.ndjson') && f.slice(0, 7) >= from.slice(0, 7)).sort()
         .flatMap((f) => readFileSync(join(checks, line, f), 'utf8').split('\n').filter(Boolean).map((row) => JSON.parse(row) as CheckRow))
         .filter(([at]) => at >= from)

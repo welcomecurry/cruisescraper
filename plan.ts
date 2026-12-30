@@ -8,8 +8,8 @@ import { ROYAL_MARKETS } from './lib/royal-group.ts';
 /** Read by the price check, every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
   'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages', 'viking',
-  // Its Canadian site stands in for the US one, which refuses.
-  'msc:CA'];
+  // MSC's Canadian site stands in for the US one; P&O is UK-only.
+  'msc:CA', 'p-and-o:GB'];
 /** In a job of its own, every 4 hours: its site asks for 10 seconds between requests, so one read takes over an hour and a half. */
 const SLOW = ['oceania'];
 /** Hours between the reads of a line. amo asked for every 4 hours, which also suits the sites that refuse faster visitors. */
