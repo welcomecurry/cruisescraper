@@ -3,15 +3,15 @@
     "line": "celebrity",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2026-12-30T06:56:21.630Z",
-    "finishedAt": "2026-12-30T07:04:51.458Z",
-    "sailings": 1745,
-    "fares": 6249,
+    "startedAt": "2026-12-30T19:00:18.593Z",
+    "finishedAt": "2026-12-30T19:10:04.980Z",
+    "sailings": 1793,
+    "fares": 6361,
     "rejected": 0,
     "expected": 2222,
     "read": 2222,
     "message": null,
-    "lastGoodAt": "2026-12-30T07:04:51.458Z"
+    "lastGoodAt": "2026-12-30T19:10:04.980Z"
   },
   "ncl": {
     "line": "ncl",

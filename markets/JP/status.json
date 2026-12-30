@@ -17,15 +17,15 @@
     "line": "royal-caribbean",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2026-12-30T06:52:40.091Z",
-    "finishedAt": "2026-12-30T07:05:56.203Z",
-    "sailings": 3256,
-    "fares": 12620,
+    "startedAt": "2026-12-30T18:41:08.145Z",
+    "finishedAt": "2026-12-30T18:55:50.885Z",
+    "sailings": 3235,
+    "fares": 12562,
     "rejected": 0,
-    "expected": 3436,
-    "read": 3436,
+    "expected": 3415,
+    "read": 3415,
     "message": null,
-    "lastGoodAt": "2026-12-30T07:05:56.203Z"
+    "lastGoodAt": "2026-12-30T18:55:50.885Z"
   },
   "cunard": {
     "line": "cunard",

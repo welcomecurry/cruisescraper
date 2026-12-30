@@ -3,15 +3,15 @@
     "line": "ncl",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-30T06:39:34.950Z",
-    "finishedAt": "2026-12-30T06:43:05.524Z",
+    "startedAt": "2026-12-30T18:40:31.660Z",
+    "finishedAt": "2026-12-30T18:44:30.288Z",
     "sailings": 2193,
     "fares": 10690,
     "rejected": 0,
     "expected": 875,
     "read": 875,
     "message": null,
-    "lastGoodAt": "2026-12-30T06:43:05.524Z"
+    "lastGoodAt": "2026-12-30T18:44:30.288Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -45,15 +45,15 @@
     "line": "azamara",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-30T10:32:26.662Z",
-    "finishedAt": "2026-12-30T10:34:31.981Z",
+    "startedAt": "2026-12-30T18:41:29.612Z",
+    "finishedAt": "2026-12-30T18:43:45.418Z",
     "sailings": 527,
     "fares": 1785,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-30T10:34:31.981Z"
+    "lastGoodAt": "2026-12-30T18:43:45.418Z"
   },
   "explora": {
     "line": "explora",

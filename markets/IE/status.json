@@ -59,15 +59,15 @@
     "line": "explora",
     "market": "IE",
     "status": "ok",
-    "startedAt": "2026-12-29T21:25:04.633Z",
-    "finishedAt": "2026-12-29T21:25:10.441Z",
-    "sailings": 785,
-    "fares": 785,
+    "startedAt": "2026-12-30T18:32:37.048Z",
+    "finishedAt": "2026-12-30T18:32:42.293Z",
+    "sailings": 783,
+    "fares": 783,
     "rejected": 0,
-    "expected": 785,
-    "read": 785,
+    "expected": 783,
+    "read": 783,
     "message": null,
-    "lastGoodAt": "2026-12-29T21:25:10.441Z"
+    "lastGoodAt": "2026-12-30T18:32:42.293Z"
   },
   "holland-america": {
     "line": "holland-america",
