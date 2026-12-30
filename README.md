@@ -64,6 +64,7 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | Explora | US CA GB IE DE FR IT NL AU AT ES BR BE NZ | An edition and currency per country. The others get the international one |
 | Oceania | US | Its country chooser can be set to the UK, but the prices stay in US dollars for a visitor from the US, which GitHub is |
 | Princess | US | Its UK and Australian sites publish no pages of single cruises (404) |
+| Viking Ocean | US | Public special cruise-only fares, anonymous pricing session; no browser or login |
 | Silversea | US | Its price service goes by where the visitor is, and GitHub is in the US |
 | Atlas, Four Seasons | US | One price for everyone, in US dollars |
 
@@ -100,13 +101,15 @@ Added on 2026-12-29. These sites refuse an automated browser, but give their pub
 | Princess | What each cruise's page states for search engines. 1,042 pages, 13 minutes | Taxes, fees |
 | Virgin | The service behind its booking pages. The total is for two, so halved | Taxes, fees |
 | Explora | Its journey search, one price per journey. All rooms are suites | Tips, drinks. Taxes are not mentioned there, so `taxesIncluded` is `null` |
+| Viking Ocean | Its public finder and Dates & Pricing response, all dated departures with available veranda/suite summaries. Excludes airfare | Taxes and fees not explicitly confirmed, so `taxesIncluded` is `null` |
 | Oceania | The table on each cruise's page. Categories with a waiting list are left out, so it can be above the finder's "from" price | Tips, some drinks. Taxes are not mentioned, so `taxesIncluded` is `null` |
 
 Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
 
+Viking Ocean: verified 2026-12-30. Run `node run.ts viking:US`. The scraper uses the public finder and normal anonymous verification token for the pricing service. Read-only, no booking or authenticated agent access. It stops on an access refusal/rate limit and spaces requests. It publishes no fares from ambiguous or unavailable cabin rows. Day-by-day schedules are only emitted when the finder specifically states matching direction and year; otherwise only explicitly stated departure/arrival ports are retained. Viking remains in `send.ts`'s WAITING list until app publication is approved separately.
+
 ## Not running
 
-- `viking.ts` still uses the old Buildpad code. All of Viking's sites answer 403, even for `robots.txt` (2026-12-29).
 - Ritz-Carlton refuses. amo left it out on 2026-12-29.
 
 `server.js`, `src/`, `index.html` and `dist/` are the old Buildpad tracker. The scrapers no longer send data to it.
