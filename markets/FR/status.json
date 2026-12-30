@@ -45,29 +45,29 @@
     "line": "azamara",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2026-12-29T17:05:35.808Z",
-    "finishedAt": "2026-12-29T17:07:36.493Z",
+    "startedAt": "2026-12-30T06:36:40.361Z",
+    "finishedAt": "2026-12-30T06:38:44.456Z",
     "sailings": 527,
-    "fares": 1790,
+    "fares": 1786,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-29T17:07:36.493Z"
+    "lastGoodAt": "2026-12-30T06:38:44.456Z"
   },
   "crystal": {
     "line": "crystal",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2026-12-29T21:28:45.945Z",
-    "finishedAt": "2026-12-29T21:30:01.296Z",
+    "startedAt": "2026-12-30T06:32:28.392Z",
+    "finishedAt": "2026-12-30T06:33:38.306Z",
     "sailings": 300,
-    "fares": 691,
+    "fares": 687,
     "rejected": 0,
     "expected": 300,
     "read": 300,
     "message": null,
-    "lastGoodAt": "2026-12-29T21:30:01.296Z"
+    "lastGoodAt": "2026-12-30T06:33:38.306Z"
   },
   "explora": {
     "line": "explora",
@@ -87,28 +87,28 @@
     "line": "holland-america",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2026-12-29T21:26:55.473Z",
-    "finishedAt": "2026-12-29T21:27:32.416Z",
-    "sailings": 1172,
-    "fares": 4951,
+    "startedAt": "2026-12-30T06:32:28.396Z",
+    "finishedAt": "2026-12-30T06:33:05.087Z",
+    "sailings": 1168,
+    "fares": 4944,
     "rejected": 0,
-    "expected": 2324,
-    "read": 2324,
+    "expected": 2323,
+    "read": 2323,
     "message": null,
-    "lastGoodAt": "2026-12-29T21:27:32.416Z"
+    "lastGoodAt": "2026-12-30T06:33:05.087Z"
   },
   "seabourn": {
     "line": "seabourn",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2026-12-29T21:25:40.567Z",
-    "finishedAt": "2026-12-29T21:25:55.581Z",
+    "startedAt": "2026-12-30T06:32:28.397Z",
+    "finishedAt": "2026-12-30T06:32:42.954Z",
     "sailings": 838,
-    "fares": 1638,
+    "fares": 1639,
     "rejected": 0,
     "expected": 1031,
     "read": 1031,
     "message": null,
-    "lastGoodAt": "2026-12-29T21:25:55.581Z"
+    "lastGoodAt": "2026-12-30T06:32:42.954Z"
   }
 }
