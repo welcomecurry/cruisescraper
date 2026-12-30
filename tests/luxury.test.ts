@@ -94,9 +94,9 @@ test('Crystal: US prices of rooms on sale for two, at the price its page shows n
   assert.throws(() => readSuites('<html>maintenance</html>'));
 });
 
-test('lines not approved for the site yet are saved but not sent', () => {
+test('Viking is sent with the other approved lines', () => {
   const dir = mkdtempSync(join(tmpdir(), 'send-'));
   mkdirSync(join(dir, 'latest'));
   for (const line of ['disney', 'viking', 'crystal']) writeFileSync(join(dir, 'latest', `${line}.json`), '{}');
-  assert.deepEqual(toSend(dir).map(i => i.line), ['crystal', 'disney']);
+  assert.deepEqual(toSend(dir).map(i => i.line), ['crystal', 'disney', 'viking']);
 });
