@@ -17,15 +17,15 @@
     "line": "msc",
     "market": "BE",
     "status": "ok",
-    "startedAt": "2026-12-30T02:32:30.819Z",
-    "finishedAt": "2026-12-30T02:39:36.067Z",
-    "sailings": 6658,
-    "fares": 24664,
+    "startedAt": "2026-12-30T10:43:31.632Z",
+    "finishedAt": "2026-12-30T10:50:35.073Z",
+    "sailings": 6676,
+    "fares": 24757,
     "rejected": 0,
-    "expected": 6658,
-    "read": 6658,
+    "expected": 6676,
+    "read": 6676,
     "message": null,
-    "lastGoodAt": "2026-12-30T02:39:36.067Z"
+    "lastGoodAt": "2026-12-30T10:50:35.073Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -58,16 +58,16 @@
   "explora": {
     "line": "explora",
     "market": "BE",
-    "status": "failed",
-    "startedAt": "2026-12-29T21:25:13.277Z",
-    "finishedAt": "2026-12-29T21:25:13.295Z",
-    "sailings": 0,
-    "fares": 0,
+    "status": "ok",
+    "startedAt": "2026-12-30T10:32:33.140Z",
+    "finishedAt": "2026-12-30T10:32:38.118Z",
+    "sailings": 784,
+    "fares": 784,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "explorajourneys.com/be/en/journey.sitemap.xml asked us to wait 30 minutes; only 0 sailings, expected at least 150",
-    "lastGoodAt": null
+    "expected": 784,
+    "read": 784,
+    "message": null,
+    "lastGoodAt": "2026-12-30T10:32:38.118Z"
   },
   "holland-america": {
     "line": "holland-america",
