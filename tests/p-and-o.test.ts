@@ -50,9 +50,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan } from '../plan.ts';
-import { readsToSend, toSend } from '../send.ts';
+import { lineToSend, readsToSend, toSend } from '../send.ts';
 
-test('P&O runs in the UK market and does not publish before app-side approval', () => {
+test('P&O runs in the UK market and sends GB as its lead after app-side approval', () => {
   assert.ok(plan('between').includes('p-and-o:GB'));
   assert.ok(!plan('between').includes('p-and-o'));
   const dir = mkdtempSync(join(tmpdir(), 'po-send-'));
@@ -60,10 +60,16 @@ test('P&O runs in the UK market and does not publish before app-side approval', 
     const path = join(dir, 'markets', 'GB', 'latest');
     mkdirSync(path, { recursive: true });
     writeFileSync(join(path, 'p-and-o.json'), '{}');
-    assert.deepEqual(toSend(dir), []);
+    const lead = { line: 'p-and-o', market: 'GB', leads: true };
+    assert.deepEqual(toSend(dir), [lead]);
+    assert.deepEqual(toSend(dir, false), [lead]);
+    const history = join(dir, 'markets', 'GB', 'history', 'p-and-o');
+    mkdirSync(history, { recursive: true });
+    writeFileSync(join(history, '2026-12.ndjson'), 'rows');
+    assert.deepEqual(lineToSend(dir, lead), { file: {}, history: { '2026-12': 'rows' } });
     const check = join(dir, 'markets', 'GB', 'checks', 'p-and-o');
     mkdirSync(check, { recursive: true });
     writeFileSync(join(check, '2026-12.ndjson'), JSON.stringify(['2026-12-30T18:00:00Z', 'ok', 392, 1428, 0]) + '\n');
-    assert.deepEqual(readsToSend(dir, new Date('2026-12-31T00:00:00Z')), []);
+    assert.deepEqual(readsToSend(dir, new Date('2026-12-31T00:00:00Z')), [{ line: 'p-and-o', market: 'GB', at: '2026-12-30T18:00:00Z', status: 'ok', sailings: 392, fares: 1428, message: null }]);
   } finally { rmSync(dir, { recursive: true }); }
 });
