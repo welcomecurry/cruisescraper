@@ -3,7 +3,7 @@ name: Slow lines
 # Oceania asks for 10 seconds between requests, so its 566 cruises take over an hour and a half. It is read beside the others.
 on:
   schedule:
-    - cron: '17,47 1-23/2 * * *'
+    - cron: '17,47 1-23/4 * * *'
   workflow_dispatch:
     inputs:
       only_if_due:
