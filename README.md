@@ -64,7 +64,7 @@ Checked on 2026-12-29. The same sailing has the same `id` in every country, so p
 | Explora | US CA GB IE DE FR IT NL AU AT ES BR BE NZ | An edition and currency per country. The others get the international one |
 | Oceania | US | Its country chooser can be set to the UK, but the prices stay in US dollars for a visitor from the US, which GitHub is |
 | Princess | US | Its UK and Australian sites publish no pages of single cruises (404) |
-| Viking Ocean | US (live); CA GB AU (manual adapters pending access) | Official Canada CAD, UK GBP and Australia AUD editions returned 403 on 2026-12-30. Fail closed; no unverified foreign fares are scheduled or published. |
+| Viking Ocean | US | Public special cruise-only fares, anonymous pricing session; no browser or login |
 | Silversea | US | Its price service goes by where the visitor is, and GitHub is in the US |
 | Atlas, Four Seasons | US | One price for everyone, in US dollars |
 
@@ -106,7 +106,7 @@ Added on 2026-12-29. These sites refuse an automated browser, but give their pub
 
 Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
 
-Viking Ocean: verified 2026-12-30. Run `node run.ts viking:US`. The scraper uses the public finder and normal anonymous verification token for the pricing service. Read-only, no booking or authenticated agent access. It stops on an access refusal/rate limit and spaces requests. It publishes no fares from ambiguous or unavailable cabin rows. Day-by-day schedules are only emitted when the finder specifically states matching direction and year; otherwise only explicitly stated departure/arrival ports are retained. Viking US is approved for production publishing and is included by `send.ts`. Canada, UK and Australia market adapters can be tested explicitly with `node run.ts viking:CA`, `viking:GB`, or `viking:AU`; all three official sites refused the normal declared scraper (HTTP 403) on 2026-12-30, so they are not yet in the scheduled `COUNTRIES` map. Currency and country identity are checked in the live finder and pricing page; mismatches/refusals produce no publishable data. The UK advertised package includes flights and gratuities and Australia has offer-specific flight/tip inclusions, so their prices must not be labeled like-for-like with the US cruise-only fare. No separate Viking NZD/EUR direct ocean pricing edition was verified.
+Viking Ocean: verified 2026-12-30. Run `node run.ts viking:US`. The scraper uses the public finder and normal anonymous verification token for the pricing service. Read-only, no booking or authenticated agent access. It stops on an access refusal/rate limit and spaces requests. It publishes no fares from ambiguous or unavailable cabin rows. Day-by-day schedules are only emitted when the finder specifically states matching direction and year; otherwise only explicitly stated departure/arrival ports are retained. Viking is approved for production publishing and is included by `send.ts`.
 
 ## Not running
 
