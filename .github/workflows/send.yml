@@ -1,7 +1,10 @@
 name: Send fares to the app
 
-# Runs after every scrape, even one where a line failed: the data branch only ever holds good reads.
+# Runs after every scrape or a sender change, even when a line failed: the data branch only ever holds good reads.
 on:
+  push:
+    branches: [main]
+    paths: [send.ts, .github/workflows/send.yml]
   workflow_run:
     workflows: [Daily price scrape, Price check, Other countries, Slow lines]
     types: [completed]
