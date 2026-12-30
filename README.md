@@ -106,7 +106,7 @@ Added on 2026-12-29. These sites refuse an automated browser, but give their pub
 
 Virgin's service has codes only. The names of its voyages and ports are in `scrapers/virgin-names.json`, taken from its booking page. A new code shows without a name until it is added.
 
-Viking Ocean: verified 2026-12-30. Run `node run.ts viking:US`. The scraper uses the public finder and normal anonymous verification token for the pricing service. Read-only, no booking or authenticated agent access. It stops on an access refusal/rate limit and spaces requests. It publishes no fares from ambiguous or unavailable cabin rows. Day-by-day schedules are only emitted when the finder specifically states matching direction and year; otherwise only explicitly stated departure/arrival ports are retained. Viking remains in `send.ts`'s WAITING list until app publication is approved separately.
+Viking Ocean: verified 2026-12-30. Run `node run.ts viking:US`. The scraper uses the public finder and normal anonymous verification token for the pricing service. Read-only, no booking or authenticated agent access. It stops on an access refusal/rate limit and spaces requests. It publishes no fares from ambiguous or unavailable cabin rows. Day-by-day schedules are only emitted when the finder specifically states matching direction and year; otherwise only explicitly stated departure/arrival ports are retained. Viking is approved for production publishing and is included by `send.ts`.
 
 ## Not running
 
