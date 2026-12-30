@@ -348,13 +348,13 @@ test('a spare scheduled start does nothing, and a late or missing one does not c
   assert.ok(due('nightly', {}, at('04:02')));
   assert.ok(!due('nightly', { nightly: at('04:03').toISOString() }, at('04:22')));
   assert.ok(due('nightly', { nightly: '2027-01-01T05:30:00Z' }, at('04:02')));
-  // The hourly check goes by when each line was last read, whichever read that was.
+  // The check every 4 hours goes by when each line was last read, whichever read that was.
   const lines = (read: Partial<Read>, clock: string) => dueLines(() => ({ status: 'ok', startedAt: at('05:08').toISOString(), finishedAt: at('05:12').toISOString(), ...read }), at(clock));
   assert.deepEqual(lines({}, '05:37'), []);
-  assert.ok(lines({}, '06:07').includes('carnival') && !lines({}, '06:07').includes('princess') && !lines({}, '06:07').includes('msc:CA'));
-  assert.ok(lines({}, '07:07').includes('princess') && !lines({}, '08:07').includes('virgin-voyages') && lines({}, '09:07').includes('virgin-voyages'));
-  // One that failed is tried an hour later, one that refused gets four hours of rest.
-  assert.ok(lines({ status: 'failed', message: 'only 3 sailings' }, '06:07').includes('carnival'));
+  assert.deepEqual(lines({}, '08:07'), []);
+  for (const line of ['carnival', 'princess', 'msc:CA', 'virgin-voyages']) assert.ok(lines({}, '09:07').includes(line), line);
+  // One that failed or refused gets its next try at the next check.
+  assert.ok(!lines({ status: 'failed', message: 'only 3 sailings' }, '08:07').includes('carnival') && lines({ status: 'failed', message: 'only 3 sailings' }, '09:07').includes('carnival'));
   assert.ok(!lines({ status: 'failed', message: 'x refused the request (403)' }, '08:07').includes('carnival') && lines({ status: 'failed', message: 'x refused the request (403)' }, '09:07').includes('carnival'));
   assert.ok(dueLines(() => undefined).includes('carnival'));
 });

@@ -5,18 +5,15 @@ import { HAL_GROUP_MARKETS } from './lib/hal-group.ts';
 import { EURO, type Market } from './lib/markets.ts';
 import { ROYAL_MARKETS } from './lib/royal-group.ts';
 
-/** Read by the price check. Each line has its own pace, below. */
+/** Read by the price check, every 4 hours. */
 const LINES = ['royal-caribbean', 'celebrity', 'ncl', 'carnival', 'holland-america', 'disney',
   'seabourn', 'silversea', 'crystal', 'atlas', 'four-seasons', 'azamara', 'cunard', 'explora', 'princess', 'virgin-voyages',
   // Its Canadian site stands in for the US one, which refuses.
   'msc:CA'];
-/** In a job of its own, every 2 hours: its site asks for 10 seconds between requests, so one read takes over an hour and a half. */
+/** In a job of its own, every 4 hours: its site asks for 10 seconds between requests, so one read takes over an hour and a half. */
 const SLOW = ['oceania'];
-/**
- * Hours between the reads of a line, one unless it says so here. Virgin and Silversea refused a visitor who asked faster,
- * and Explora asked for a pause of half an hour. Princess has a page per cruise, over a thousand. MSC's other sites refuse.
- */
-const PACE: Record<string, number> = { princess: 2, msc: 2, silversea: 4, 'virgin-voyages': 4, explora: 4 };
+/** Hours between the reads of a line. amo asked for every 4 hours, which also suits the sites that refuse faster visitors. */
+const EVERY = 4;
 /** After a refusal a line rests this long. */
 const REST = 4;
 
@@ -65,7 +62,7 @@ export function dueLines(last: LastRead, now = new Date()): string[] {
   return LINES.filter(target => {
     const [line = '', market = 'US'] = target.split(':'), read = last(line, market as Market);
     const refused = read && read.status !== 'ok' && /refused|asked us to wait/i.test(read.message ?? '');
-    const hours = Math.max(PACE[line] ?? 1, refused ? REST : 0);
+    const hours = Math.max(EVERY, refused ? REST : 0);
     return now.getTime() - (Date.parse(read?.startedAt ?? '') || 0) >= hours * HOUR - 20 * 60_000;
   });
 }
@@ -92,7 +89,7 @@ export function plan(name: string, now = new Date(), last: LastRead = () => unde
  * GitHub starts scheduled runs late and drops some: on 2026-12-29 the 12:10 check never came. So each schedule has
  * several start times, and all but the first that comes find that there is nothing to do. The hours leave room for a late start.
  */
-const HOURS: Record<string, number> = { nightly: 20, countries: 3.25, slow: 1.7 };
+const HOURS: Record<string, number> = { nightly: 20, countries: 3.25, slow: 3.25 };
 export type Started = Record<string, string>;
 
 export function due(name: string, started: Started = {}, now = new Date()): boolean {

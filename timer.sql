@@ -29,10 +29,10 @@ end $$;
 revoke all on function scraper_timer.start(text, interval) from public;
 
 -- Oceania, in a job of its own.
-select cron.schedule('scrape-slow', '17,47 1-23/2 * * *', $$select scraper_timer.start('slow.yml')$$);
+select cron.schedule('scrape-slow', '17,47 1-23/4 * * *', $$select scraper_timer.start('slow.yml')$$);
 
 -- UTC. The spare starts are for a call that GitHub did not answer.
 select cron.schedule('scrape-nightly', '2,22,42 4 * * *', $$select scraper_timer.start('scrape.yml', '3 hours')$$);
-select cron.schedule('scrape-between', '7,37 * * * *', $$select scraper_timer.start('check.yml', '40 minutes')$$);
+select cron.schedule('scrape-between', '7,37 */4 * * *', $$select scraper_timer.start('check.yml', '3 hours')$$);
 select cron.schedule('scrape-countries', '32,52 2,6,10,14,18,22 * * *', $$select scraper_timer.start('countries.yml')$$);
 select cron.unschedule(jobname) from cron.job where jobname = 'scrape-countries-spare';

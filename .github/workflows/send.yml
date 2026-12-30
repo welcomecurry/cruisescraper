@@ -18,7 +18,7 @@ permissions:
   id-token: write # lets GitHub say who is calling, so there is no key to store
 
 concurrency:
-  # GitHub keeps one waiting run per group. Apart, an hourly run cannot push out one that has other countries to send.
+  # GitHub keeps one waiting run per group. Apart, a price check cannot push out one that has other countries to send.
   group: send-${{ github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Other countries' && 'us' || 'countries' }}
 
 jobs:
