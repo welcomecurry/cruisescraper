@@ -42,6 +42,8 @@ export interface RawSailing {
   /** Cabin types the site says it has no room of to sell now. 'all' when it only says that the whole cruise is sold out. */
   soldOut?: Cabin[] | 'all';
   fares: RawFare[];
+  /** What one person alone pays, as the line itself answers for one guest. Never worked out from the price for two. */
+  solo?: RawFare[];
 }
 
 /** What gets saved and what the app reads. Changing this means changing SCHEMA_VERSION. */
@@ -73,6 +75,8 @@ export interface Sailing {
   /** Cabin types the line's own data calls sold out, unavailable or wait list only. Never one with a fare. Left out when empty. */
   soldOut?: Cabin[];
   fares: Fare[];
+  /** The whole price for one person alone in the cabin, read from the line. Left out when it was not read or none is on sale. */
+  solo?: Fare[];
 }
 export interface LineFile {
   schema: number;

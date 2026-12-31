@@ -1,5 +1,5 @@
 import { MARKETS, type Market } from './markets.ts';
-import { checkSoldOut, normalise } from './normalise.ts';
+import { checkSoldOut, checkSolo, normalise } from './normalise.ts';
 import { CABINS, SCHEMA_VERSION, type LineFile, type RunReport, type Sailing, type Scraper } from './types.ts';
 
 /** Lead market: MSC uses Canada; P&O is a UK-only line. Other lines use US. */
@@ -49,6 +49,8 @@ export async function runScraper(
   checkSoldOut([...sailings.values()], whole);
   const list = [...sailings.values()].sort((a, b) => a.id < b.id ? -1 : 1);
   const fares = list.reduce((n, s) => n + s.fares.length, 0);
+  const noSolo = checkSolo(list), alone = list.filter(s => s.solo).length;
+  if (noSolo || alone) log(`[${label}] ${noSolo ?? `prices for one person on ${alone} sailings`}`);
   const gone = CABINS.map(c => `${c} ${list.filter(s => s.soldOut?.includes(c)).length}`).join(', ');
   if (list.some(s => s.soldOut)) log(`[${label}] sold out: ${gone}. Whole cruises: ${list.filter(s => s.soldOut && !s.fares.length).length}`);
   const notes: string[] = [];
