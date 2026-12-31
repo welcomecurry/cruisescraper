@@ -128,10 +128,10 @@ test('the price for one person is asked for, matched by date, and a miss costs o
   let answer: () => Response = () => Response.json({ data: { cruiseSearch: { results: { total: 1, cruises: [{ id: 'c', sailings: [
     { sailDate: '2027-03-08', itinerary: { code: 'A1' }, stateroomClassPricing: room(900) }, { sailDate: '2027-03-01', itinerary: { code: 'A1' }, stateroomClassPricing: room(700) }] }] } } } });
   const asked: unknown[] = [];
-  t.mock.method(globalThis, 'fetch', async (_: string, init: RequestInit) => { asked.push(JSON.parse(String(init.body)).variables.filters); return answer(); });
+  t.mock.method(globalThis, 'fetch', async (_: string, init: RequestInit) => { const v = JSON.parse(String(init.body)).variables; asked.push(v.filters, v.pagination.count); return answer(); });
   const ctx = { log() {} } as unknown as Context;
   const [s, other] = await withSolo(celebrity, [raw(), raw({ code: 'B2' })], ctx);
-  assert.deepEqual([asked, s!.solo, other!.solo], [['adults:1'], [{ cabin: 'INTERIOR', price: 700, currency: 'USD' }], []]);
+  assert.deepEqual([asked, s!.solo, other!.solo], [['adults:1', 20], [{ cabin: 'INTERIOR', price: 700, currency: 'USD' }], []]);
   answer = () => new Response('', { status: 403 });
   assert.deepEqual(await withSolo(celebrity, [raw()], ctx), [raw()]);
 });
