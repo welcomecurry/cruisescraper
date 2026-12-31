@@ -3,15 +3,15 @@
     "line": "ncl",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-31T06:39:59.969Z",
-    "finishedAt": "2026-12-31T06:43:36.952Z",
+    "startedAt": "2026-12-31T18:40:22.176Z",
+    "finishedAt": "2026-12-31T18:44:15.849Z",
     "sailings": 2191,
     "fares": 10685,
     "rejected": 0,
     "expected": 873,
     "read": 873,
     "message": null,
-    "lastGoodAt": "2026-12-31T06:43:36.952Z"
+    "lastGoodAt": "2026-12-31T18:44:15.849Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -31,29 +31,29 @@
     "line": "msc",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-31T06:45:06.105Z",
-    "finishedAt": "2026-12-31T06:50:30.322Z",
-    "sailings": 6502,
-    "fares": 24428,
+    "startedAt": "2026-12-31T18:40:44.102Z",
+    "finishedAt": "2026-12-31T18:46:41.467Z",
+    "sailings": 6510,
+    "fares": 24386,
     "rejected": 0,
-    "expected": 6502,
-    "read": 6502,
+    "expected": 6510,
+    "read": 6510,
     "message": null,
-    "lastGoodAt": "2026-12-31T06:50:30.322Z"
+    "lastGoodAt": "2026-12-31T18:46:41.467Z"
   },
   "azamara": {
     "line": "azamara",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-31T06:39:14.120Z",
-    "finishedAt": "2026-12-31T06:41:18.447Z",
+    "startedAt": "2026-12-31T18:36:28.332Z",
+    "finishedAt": "2026-12-31T18:38:23.987Z",
     "sailings": 527,
     "fares": 1783,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-31T06:41:18.447Z"
+    "lastGoodAt": "2026-12-31T18:38:23.987Z"
   },
   "explora": {
     "line": "explora",
