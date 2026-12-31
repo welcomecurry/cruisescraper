@@ -17,15 +17,15 @@
     "line": "celebrity",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2026-12-30T18:32:30.584Z",
-    "finishedAt": "2026-12-30T18:38:57.025Z",
-    "sailings": 1793,
-    "fares": 6364,
+    "startedAt": "2026-12-31T06:32:53.174Z",
+    "finishedAt": "2026-12-31T06:38:45.901Z",
+    "sailings": 1794,
+    "fares": 6384,
     "rejected": 0,
-    "expected": 2222,
-    "read": 2222,
+    "expected": 2223,
+    "read": 2223,
     "message": null,
-    "lastGoodAt": "2026-12-30T18:38:57.025Z"
+    "lastGoodAt": "2026-12-31T06:38:45.901Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -59,14 +59,14 @@
     "line": "azamara",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2026-12-30T22:32:28.086Z",
-    "finishedAt": "2026-12-30T22:34:24.233Z",
+    "startedAt": "2026-12-31T06:41:18.452Z",
+    "finishedAt": "2026-12-31T06:43:26.213Z",
     "sailings": 527,
-    "fares": 1779,
+    "fares": 1782,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-30T22:34:24.233Z"
+    "lastGoodAt": "2026-12-31T06:43:26.213Z"
   }
 }

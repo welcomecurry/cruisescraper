@@ -17,28 +17,28 @@
     "line": "royal-caribbean",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2026-12-30T18:41:08.145Z",
-    "finishedAt": "2026-12-30T18:55:50.885Z",
-    "sailings": 3235,
-    "fares": 12562,
+    "startedAt": "2026-12-31T06:32:53.173Z",
+    "finishedAt": "2026-12-31T06:47:30.827Z",
+    "sailings": 3243,
+    "fares": 12574,
     "rejected": 0,
-    "expected": 3415,
-    "read": 3415,
+    "expected": 3424,
+    "read": 3424,
     "message": null,
-    "lastGoodAt": "2026-12-30T18:55:50.885Z"
+    "lastGoodAt": "2026-12-31T06:47:30.827Z"
   },
   "cunard": {
     "line": "cunard",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2026-12-30T22:32:28.087Z",
-    "finishedAt": "2026-12-30T22:34:04.510Z",
-    "sailings": 522,
+    "startedAt": "2026-12-31T06:32:53.167Z",
+    "finishedAt": "2026-12-31T06:34:42.154Z",
+    "sailings": 523,
     "fares": 675,
     "rejected": 0,
-    "expected": 522,
-    "read": 522,
+    "expected": 523,
+    "read": 523,
     "message": null,
-    "lastGoodAt": "2026-12-30T22:34:04.510Z"
+    "lastGoodAt": "2026-12-31T06:34:42.154Z"
   }
 }
