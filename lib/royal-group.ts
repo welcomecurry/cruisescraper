@@ -36,8 +36,8 @@ export interface RoyalSite {
 }
 
 const PAGE = 100;
-const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination) {
-  cruiseSearch(pagination: $pagination) {
+const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination, $filters: String) {
+  cruiseSearch(pagination: $pagination, filters: $filters) {
     results {
       total
       cruises {
@@ -51,6 +51,13 @@ const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination) {
         }
       }
     }
+  }
+}`;
+
+/** The same search, with only what tells the price of each sailing. */
+const PRICES = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination, $filters: String) {
+  cruiseSearch(pagination: $pagination, filters: $filters) {
+    results { total cruises { id sailings { sailDate itinerary { code } stateroomClassPricing { price { value currency { code } } stateroomClass { id } } } } }
   }
 }`;
 
@@ -135,7 +142,8 @@ export function scheduleOf(days: any[] | undefined): Stop[] {
   });
 }
 
-export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
+/** Every cruise in the search, a page at a time. Without filters it answers for two adults. */
+async function search(site: RoyalSite, query: string, filters?: string): Promise<{ cruises: any[]; total: number }> {
   const session = randomUUID();
   const cruises = new Map<string, any>();
   let total = Infinity;
@@ -147,7 +155,7 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
         'Content-Type': 'application/json', Origin: `https://${site.host}`, Referer: `https://${site.host}/cruises`,
         'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': 'US', 'x-currency-code': 'USD',
       },
-      body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query: QUERY, variables: { pagination: { count: PAGE, skip } } }),
+      body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query, variables: { pagination: { count: PAGE, skip }, ...(filters && { filters }) } }),
     });
     if (json?.errors?.length) throw new UnexpectedResponseError(`search: ${json.errors.map((e: any) => e.message).join(' | ').slice(0, 600)}`);
     const results = json?.data?.cruiseSearch?.results;
@@ -159,10 +167,15 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
     if (cruises.size === before) break; // the page added nothing: the end, or paging is being ignored
     await sleep(400);
   }
-  ctx.coverage(cruises.size, total);
-  ctx.log(`${cruises.size} of ${total} cruises listed`);
+  return { cruises: [...cruises.values()], total };
+}
 
-  return [...cruises.values()].flatMap(cruise => {
+export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawSailing[]> {
+  const { cruises, total } = await search(site, QUERY);
+  ctx.coverage(cruises.length, total);
+  ctx.log(`${cruises.length} of ${total} cruises listed`);
+
+  return cruises.flatMap(cruise => {
     const master = cruise.masterSailing?.itinerary ?? {};
     return (cruise.sailings ?? []).flatMap((s: any): RawSailing[] => {
       const it = s.itinerary ?? {};
@@ -178,6 +191,21 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
       }];
     });
   });
+}
+
+/**
+ * What one person alone pays: the search's own filter for one adult, about 20 more requests. It gave the prices of the
+ * itinerary pages for one adult (2026-12-31). A miss leaves the solo prices out and costs nothing else.
+ */
+export async function withSolo(site: RoyalSite, sailings: RawSailing[], ctx: Context): Promise<RawSailing[]> {
+  try {
+    const { cruises } = await search(site, PRICES, 'adults:1');
+    const solo = new Map<string, RawFare[]>(cruises.flatMap(c => (c.sailings ?? []).map((s: any) => [`${s.itinerary?.code}|${dayOf(s.sailDate)}`, searchFares(site, s.stateroomClassPricing ?? [])] as const)));
+    return sailings.map(s => ({ ...s, solo: solo.get(`${s.code}|${dayOf(s.sailDate)}`) ?? [] }));
+  } catch (e) {
+    ctx.log(`prices for one person: ${(e as Error).message}`);
+    return sailings;
+  }
 }
 
 const SAMPLE = 24;
@@ -261,5 +289,5 @@ export async function scrapeRoyalSite(site: RoyalSite, ctx: Context): Promise<vo
   const sailings = await readCatalogue(site, ctx);
   if (ctx.market !== 'US') return readItineraries(site, sailings, ctx);
   await checkSample(site, sailings, ctx);
-  sailings.forEach(ctx.add);
+  (await withSolo(site, sailings, ctx)).forEach(ctx.add);
 }

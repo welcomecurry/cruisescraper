@@ -63,6 +63,23 @@ export function checkSoldOut(sailings: Sailing[], whole: ReadonlySet<string>): v
   }
 }
 
+/**
+ * A site that stops listening to the number of guests answers a question for one with the price for two sharing, which
+ * would look like a cruise without any extra charge. So when half of the prices are the same, none is kept. Returns why.
+ */
+export function checkSolo(sailings: Sailing[]): string | null {
+  let same = 0, compared = 0;
+  for (const s of sailings) for (const f of s.solo ?? []) {
+    const two = s.fares.find(x => x.cabin === f.cabin);
+    if (!two) continue;
+    compared++;
+    if (Math.abs(f.amount - two.amount) <= two.amount * 0.01) same++;
+  }
+  if (!compared || same < compared / 2) return null;
+  for (const s of sailings) delete s.solo;
+  return `${same} of ${compared} prices for one person are the price for two sharing, so none was kept`;
+}
+
 export function normalise(line: string, raw: RawSailing, today: string, expected = 'USD'): Sailing | { rejected: string } {
   const code = text(raw.code);
   const sailDate = toDate(raw.sailDate);
@@ -78,15 +95,16 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
   if (nights !== null) returnDate ??= new Date(Date.parse(sailDate) + nights * DAY).toISOString().slice(0, 10);
 
   // Several grades map to one cabin type, and sites do not sort them: keep the cheapest.
-  const best = new Map<string, Fare>();
-  for (const f of raw.fares) {
+  const best = new Map<string, Fare>(), solo = new Map<string, Fare>();
+  for (const [list, kept] of [[raw.fares, best], [raw.solo ?? [], solo]] as const) for (const f of list) {
     const amount = toMinor(f.price);
     const currency = f.currency ?? expected;
     if (amount === null || !CABINS.includes(f.cabin) || !/^[A-Z]{3}$/.test(currency)) continue;
-    const held = best.get(f.cabin);
+    const held = kept.get(f.cabin);
     // A site that falls back to its home currency would otherwise look like a bargain abroad.
+    if (currency !== expected && kept === solo) continue;
     if (currency !== expected) return { rejected: `priced in ${currency}, not ${expected}` };
-    if (!held || amount < held.amount) best.set(f.cabin, { cabin: f.cabin, amount, currency });
+    if (!held || amount < held.amount) kept.set(f.cabin, { cabin: f.cabin, amount, currency });
   }
 
   const ports = (raw.ports ?? []).map(text).filter((p): p is string => p !== null);
@@ -107,5 +125,6 @@ export function normalise(line: string, raw: RawSailing, today: string, expected
     bookingUrl: /^https:\/\//.test(raw.bookingUrl ?? '') ? raw.bookingUrl! : null,
     ...soldOut(raw.soldOut === 'all' ? [] : raw.soldOut, best),
     fares: CABINS.flatMap(c => best.get(c) ?? []),
+    ...(solo.size && { solo: CABINS.flatMap(c => solo.get(c) ?? []) }),
   };
 }

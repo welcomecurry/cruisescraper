@@ -9,7 +9,7 @@ import { normalise, toMinor } from '../lib/normalise.ts';
 import { portFor, regionFor, regionOfPorts } from '../lib/places.ts';
 import { COUNTRIES, due, dueLines, plan, type Read, TURNS } from '../plan.ts';
 import { publish } from '../lib/publish.ts';
-import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd } from '../lib/royal-group.ts';
+import { agrees, portsOfCall, readCatalogue, readItineraries, searchFares, scheduleOf, searchSoldOut, taxToAdd, withSolo } from '../lib/royal-group.ts';
 import { EURO } from '../lib/markets.ts';
 import { runScraper, sameFor } from '../lib/run.ts';
 import type { Context, RawSailing, Sailing, Scraper } from '../lib/types.ts';
@@ -121,6 +121,27 @@ test('Royal Caribbean reads every page', async t => {
   assert.deepEqual(calls, [0, 100, 200]);
   assert.deepEqual([sailings.length, sailings[0]!.ship, covered], [230, 'Icon of the Seas', [230, 230]]);
   assert.equal(sailings[0]!.bookingUrl, 'https://www.celebritycruises.com/itinerary/P0?sailDate=2027-03-01&packageCode=P0&country=USA');
+});
+
+test('the price for one person is asked for, matched by date, and a miss costs only itself', async t => {
+  const room = (value: number) => [{ stateroomClass: { id: 'INTERIOR' }, price: { value, currency: { code: 'USD' } } }];
+  let answer: () => Response = () => Response.json({ data: { cruiseSearch: { results: { total: 1, cruises: [{ id: 'c', sailings: [
+    { sailDate: '2027-03-08', itinerary: { code: 'A1' }, stateroomClassPricing: room(900) }, { sailDate: '2027-03-01', itinerary: { code: 'A1' }, stateroomClassPricing: room(700) }] }] } } } });
+  const asked: unknown[] = [];
+  t.mock.method(globalThis, 'fetch', async (_: string, init: RequestInit) => { asked.push(JSON.parse(String(init.body)).variables.filters); return answer(); });
+  const ctx = { log() {} } as unknown as Context;
+  const [s, other] = await withSolo(celebrity, [raw(), raw({ code: 'B2' })], ctx);
+  assert.deepEqual([asked, s!.solo, other!.solo], [['adults:1'], [{ cabin: 'INTERIOR', price: 700, currency: 'USD' }], []]);
+  answer = () => new Response('', { status: 403 });
+  assert.deepEqual(await withSolo(celebrity, [raw()], ctx), [raw()]);
+});
+
+test('prices for one person are kept apart, and dropped when the site answers for two', async () => {
+  const solo = (price: number) => raw({ solo: [{ cabin: 'INTERIOR', price }, { cabin: 'SUITE', price: 50, currency: 'EUR' }] });
+  const { file, report } = await runScraper(scraper([solo(700)]), at(TODAY));
+  assert.deepEqual([file.sailings[0]!.solo, file.sailings[0]!.fares.length, report.fares], [[{ cabin: 'INTERIOR', amount: 70000, currency: 'USD' }], 1, 1]);
+  assert.equal((await runScraper(scraper([solo(500)]), at(TODAY))).file.sailings[0]!.solo, undefined);
+  assert.equal('solo' in (await runScraper(scraper([raw()]), at(TODAY))).file.sailings[0]!, false);
 });
 
 test('Holland America pages until it has them all', async t => {
