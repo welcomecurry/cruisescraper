@@ -96,5 +96,19 @@
     "read": 1031,
     "message": null,
     "lastGoodAt": "2026-12-31T06:33:08.981Z"
+  },
+  "virgin-voyages": {
+    "line": "virgin-voyages",
+    "market": "NL",
+    "status": "ok",
+    "startedAt": "2026-12-31T07:25:50.412Z",
+    "finishedAt": "2026-12-31T07:41:44.094Z",
+    "sailings": 413,
+    "fares": 1540,
+    "rejected": 0,
+    "expected": 413,
+    "read": 413,
+    "message": null,
+    "lastGoodAt": "2026-12-31T07:41:44.094Z"
   }
 }

@@ -68,5 +68,19 @@
     "read": 784,
     "message": null,
     "lastGoodAt": "2026-12-30T14:32:32.263Z"
+  },
+  "virgin-voyages": {
+    "line": "virgin-voyages",
+    "market": "NZ",
+    "status": "ok",
+    "startedAt": "2026-12-31T07:41:44.110Z",
+    "finishedAt": "2026-12-31T07:59:06.719Z",
+    "sailings": 414,
+    "fares": 1541,
+    "rejected": 0,
+    "expected": 414,
+    "read": 414,
+    "message": null,
+    "lastGoodAt": "2026-12-31T07:59:06.719Z"
   }
 }
