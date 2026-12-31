@@ -3,15 +3,15 @@
     "line": "carnival",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2026-12-31T18:32:31.106Z",
-    "finishedAt": "2026-12-31T18:32:42.037Z",
-    "sailings": 3742,
-    "fares": 14746,
+    "startedAt": "2026-12-31T22:32:44.782Z",
+    "finishedAt": "2026-12-31T22:32:53.439Z",
+    "sailings": 3750,
+    "fares": 14761,
     "rejected": 0,
     "expected": null,
     "read": null,
     "message": null,
-    "lastGoodAt": "2026-12-31T18:32:42.037Z"
+    "lastGoodAt": "2026-12-31T22:32:53.439Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -73,15 +73,15 @@
     "line": "azamara",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2026-12-31T14:32:32.172Z",
-    "finishedAt": "2026-12-31T14:34:59.532Z",
+    "startedAt": "2026-12-31T22:40:19.506Z",
+    "finishedAt": "2026-12-31T22:42:04.942Z",
     "sailings": 527,
-    "fares": 1780,
+    "fares": 1785,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-31T14:34:59.532Z"
+    "lastGoodAt": "2026-12-31T22:42:04.942Z"
   },
   "cunard": {
     "line": "cunard",
