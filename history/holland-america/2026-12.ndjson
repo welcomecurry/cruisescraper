@@ -5529,3 +5529,7 @@
 ["2026-12-31","holland-america:O726A:2027-05-15","SUITE","USD",null,"12:01"]
 ["2026-12-31","holland-america:V740:2027-07-17","SUITE","USD",null,"12:01"]
 ["2026-12-31","holland-america:X749:2027-07-21","SUITE","USD",null,"12:01"]
+["2026-12-31","holland-america:K738:2027-06-12","OCEANVIEW","USD",204900,"16:11"]
+["2026-12-31","holland-america:V740B:2027-08-03","INTERIOR","USD",474900,"16:11"]
+["2026-12-31","holland-america:V740B:2027-08-03","OCEANVIEW","USD",568900,"16:11"]
+["2026-12-31","holland-america:V740B:2027-08-03","MINI_SUITE","USD",1101900,"16:11"]
