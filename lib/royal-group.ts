@@ -36,6 +36,8 @@ export interface RoyalSite {
 }
 
 const PAGE = 100;
+/** For one adult the site leaves cruises out of longer pages: 483 of 1129 came with 100 a page, all with 20 (2026-12-31). */
+const SOLO_PAGE = 20;
 const QUERY = `query cruiseSearch_Cruises($pagination: CruiseSearchPagination, $filters: String) {
   cruiseSearch(pagination: $pagination, filters: $filters) {
     results {
@@ -143,19 +145,19 @@ export function scheduleOf(days: any[] | undefined): Stop[] {
 }
 
 /** Every cruise in the search, a page at a time. Without filters it answers for two adults. */
-async function search(site: RoyalSite, query: string, filters?: string): Promise<{ cruises: any[]; total: number }> {
+async function search(site: RoyalSite, query: string, page = PAGE, filters?: string): Promise<{ cruises: any[]; total: number }> {
   const session = randomUUID();
   const cruises = new Map<string, any>();
   let total = Infinity;
 
-  for (let skip = 0; skip < total; skip += PAGE) {
+  for (let skip = 0; skip < total; skip += page) {
     const json = await fetchJson(`https://${site.host}/graph`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json', Origin: `https://${site.host}`, Referer: `https://${site.host}/cruises`,
         'x-session-id': session, 'x-brand': site.brand, 'x-channel': 'WEB', 'x-country-code': 'US', 'x-currency-code': 'USD',
       },
-      body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query, variables: { pagination: { count: PAGE, skip }, ...(filters && { filters }) } }),
+      body: JSON.stringify({ operationName: 'cruiseSearch_Cruises', query, variables: { pagination: { count: page, skip }, ...(filters && { filters }) } }),
     });
     if (json?.errors?.length) throw new UnexpectedResponseError(`search: ${json.errors.map((e: any) => e.message).join(' | ').slice(0, 600)}`);
     const results = json?.data?.cruiseSearch?.results;
@@ -194,12 +196,13 @@ export async function readCatalogue(site: RoyalSite, ctx: Context): Promise<RawS
 }
 
 /**
- * What one person alone pays: the search's own filter for one adult, about 20 more requests. It gave the prices of the
+ * What one person alone pays: the search's own filter for one adult, about 95 more requests for both lines. It gave the prices of the
  * itinerary pages for one adult (2026-12-31). A miss leaves the solo prices out and costs nothing else.
  */
 export async function withSolo(site: RoyalSite, sailings: RawSailing[], ctx: Context): Promise<RawSailing[]> {
   try {
-    const { cruises } = await search(site, PRICES, 'adults:1');
+    const { cruises, total } = await search(site, PRICES, SOLO_PAGE, 'adults:1');
+    ctx.log(`prices for one person: ${cruises.length} of ${total} cruises`);
     const solo = new Map<string, RawFare[]>(cruises.flatMap(c => (c.sailings ?? []).map((s: any) => [`${s.itinerary?.code}|${dayOf(s.sailDate)}`, searchFares(site, s.stateroomClassPricing ?? [])] as const)));
     return sailings.map(s => ({ ...s, solo: solo.get(`${s.code}|${dayOf(s.sailDate)}`) ?? [] }));
   } catch (e) {
