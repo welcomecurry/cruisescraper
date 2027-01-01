@@ -3,15 +3,15 @@
     "line": "msc",
     "market": "FI",
     "status": "ok",
-    "startedAt": "2026-12-31T22:45:17.670Z",
-    "finishedAt": "2026-12-31T22:51:06.304Z",
-    "sailings": 6597,
-    "fares": 24724,
+    "startedAt": "2027-01-01T10:40:03.675Z",
+    "finishedAt": "2027-01-01T10:48:16.972Z",
+    "sailings": 6602,
+    "fares": 24840,
     "rejected": 0,
-    "expected": 6597,
-    "read": 6597,
+    "expected": 6603,
+    "read": 6602,
     "message": null,
-    "lastGoodAt": "2026-12-31T22:51:06.304Z"
+    "lastGoodAt": "2027-01-01T10:48:16.972Z"
   },
   "crystal": {
     "line": "crystal",

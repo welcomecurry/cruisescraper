@@ -31,28 +31,28 @@
     "line": "msc",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2027-01-01T02:32:25.573Z",
-    "finishedAt": "2027-01-01T02:38:35.911Z",
-    "sailings": 6596,
-    "fares": 24719,
+    "startedAt": "2027-01-01T10:48:17.010Z",
+    "finishedAt": "2027-01-01T10:54:56.684Z",
+    "sailings": 6607,
+    "fares": 24846,
     "rejected": 0,
-    "expected": 6596,
-    "read": 6596,
+    "expected": 6607,
+    "read": 6607,
     "message": null,
-    "lastGoodAt": "2027-01-01T02:38:35.911Z"
+    "lastGoodAt": "2027-01-01T10:54:56.684Z"
   },
   "azamara": {
     "line": "azamara",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2026-12-31T22:34:38.843Z",
-    "finishedAt": "2026-12-31T22:36:32.465Z",
+    "startedAt": "2027-01-01T10:32:26.866Z",
+    "finishedAt": "2027-01-01T10:34:45.928Z",
     "sailings": 527,
-    "fares": 1776,
+    "fares": 1779,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-31T22:36:32.465Z"
+    "lastGoodAt": "2027-01-01T10:34:45.928Z"
   }
 }

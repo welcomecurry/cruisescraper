@@ -3,15 +3,15 @@
     "line": "celebrity",
     "market": "BE",
     "status": "ok",
-    "startedAt": "2026-12-31T22:32:44.791Z",
-    "finishedAt": "2026-12-31T22:42:18.596Z",
-    "sailings": 1469,
-    "fares": 5487,
+    "startedAt": "2027-01-01T10:42:01.344Z",
+    "finishedAt": "2027-01-01T10:51:50.571Z",
+    "sailings": 1785,
+    "fares": 6364,
     "rejected": 0,
-    "expected": 2204,
-    "read": 2204,
+    "expected": 2205,
+    "read": 2205,
     "message": null,
-    "lastGoodAt": "2026-12-31T22:42:18.596Z"
+    "lastGoodAt": "2027-01-01T10:51:50.571Z"
   },
   "msc": {
     "line": "msc",

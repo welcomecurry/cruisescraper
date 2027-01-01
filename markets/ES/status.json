@@ -73,15 +73,15 @@
     "line": "explora",
     "market": "ES",
     "status": "ok",
-    "startedAt": "2026-12-31T10:32:29.803Z",
-    "finishedAt": "2026-12-31T10:32:35.873Z",
-    "sailings": 784,
-    "fares": 784,
+    "startedAt": "2027-01-01T10:32:33.350Z",
+    "finishedAt": "2027-01-01T10:32:38.447Z",
+    "sailings": 780,
+    "fares": 780,
     "rejected": 0,
-    "expected": 784,
-    "read": 784,
+    "expected": 780,
+    "read": 780,
     "message": null,
-    "lastGoodAt": "2026-12-31T10:32:35.873Z"
+    "lastGoodAt": "2027-01-01T10:32:38.447Z"
   },
   "holland-america": {
     "line": "holland-america",
