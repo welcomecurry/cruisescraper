@@ -59,15 +59,15 @@
     "line": "azamara",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2026-12-31T14:34:59.537Z",
-    "finishedAt": "2026-12-31T14:37:20.751Z",
+    "startedAt": "2027-01-01T02:32:25.603Z",
+    "finishedAt": "2027-01-01T02:34:39.343Z",
     "sailings": 527,
-    "fares": 1780,
+    "fares": 1783,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2026-12-31T14:37:20.751Z"
+    "lastGoodAt": "2027-01-01T02:34:39.343Z"
   },
   "crystal": {
     "line": "crystal",

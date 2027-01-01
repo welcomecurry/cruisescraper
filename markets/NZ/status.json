@@ -17,15 +17,15 @@
     "line": "celebrity",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2026-12-31T15:19:27.036Z",
-    "finishedAt": "2026-12-31T15:28:53.453Z",
-    "sailings": 1321,
-    "fares": 4754,
+    "startedAt": "2027-01-01T03:54:43.079Z",
+    "finishedAt": "2027-01-01T04:05:18.886Z",
+    "sailings": 1361,
+    "fares": 4969,
     "rejected": 0,
-    "expected": 2220,
-    "read": 2220,
+    "expected": 2206,
+    "read": 2206,
     "message": null,
-    "lastGoodAt": "2026-12-31T15:28:53.453Z"
+    "lastGoodAt": "2027-01-01T04:05:18.886Z"
   },
   "msc": {
     "line": "msc",
