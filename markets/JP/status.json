@@ -31,14 +31,14 @@
     "line": "cunard",
     "market": "JP",
     "status": "ok",
-    "startedAt": "2027-01-01T14:32:27.267Z",
-    "finishedAt": "2027-01-01T14:34:08.323Z",
+    "startedAt": "2027-01-01T22:32:26.675Z",
+    "finishedAt": "2027-01-01T22:34:05.864Z",
     "sailings": 520,
-    "fares": 671,
+    "fares": 670,
     "rejected": 0,
     "expected": 520,
     "read": 520,
     "message": null,
-    "lastGoodAt": "2027-01-01T14:34:08.323Z"
+    "lastGoodAt": "2027-01-01T22:34:05.864Z"
   }
 }

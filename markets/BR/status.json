@@ -3,15 +3,15 @@
     "line": "ncl",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-01T10:32:26.757Z",
-    "finishedAt": "2027-01-01T10:36:14.448Z",
+    "startedAt": "2027-01-01T22:32:26.595Z",
+    "finishedAt": "2027-01-01T22:36:23.405Z",
     "sailings": 2191,
     "fares": 10619,
     "rejected": 0,
     "expected": 873,
     "read": 873,
     "message": null,
-    "lastGoodAt": "2027-01-01T10:36:14.448Z"
+    "lastGoodAt": "2027-01-01T22:36:23.405Z"
   },
   "celebrity": {
     "line": "celebrity",
