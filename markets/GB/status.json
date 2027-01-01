@@ -157,14 +157,14 @@
     "line": "p-and-o",
     "market": "GB",
     "status": "ok",
-    "startedAt": "2026-12-31T20:07:29.991Z",
-    "finishedAt": "2026-12-31T20:11:24.720Z",
-    "sailings": 392,
-    "fares": 1426,
+    "startedAt": "2027-01-01T00:07:27.216Z",
+    "finishedAt": "2027-01-01T00:11:16.995Z",
+    "sailings": 391,
+    "fares": 1424,
     "rejected": 0,
-    "expected": 392,
-    "read": 392,
+    "expected": 391,
+    "read": 391,
     "message": null,
-    "lastGoodAt": "2026-12-31T20:11:24.720Z"
+    "lastGoodAt": "2027-01-01T00:11:16.995Z"
   }
 }
