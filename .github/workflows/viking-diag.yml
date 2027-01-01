@@ -1,0 +1,19 @@
+name: Viking refusal check (temporary)
+on:
+  push:
+    branches: [diag-viking-403]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: One request, as the scraper makes it
+        run: |
+          curl -sS -o body.html -D headers.txt -w 'status %{http_code}, ip %{remote_ip}\n' \
+            -A 'fare-checker/2.0' -H 'Accept: text/html' --max-time 30 \
+            https://www.vikingcruises.com/oceans/search-cruises/index.html || true
+          echo '--- headers'; cat headers.txt
+          echo '--- body (first 1500 bytes, tags removed)'; head -c 4000 body.html | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 1500; echo
+          echo '--- runner address'; curl -sS --max-time 10 https://api.ipify.org || true; echo
