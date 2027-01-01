@@ -17,15 +17,15 @@
     "line": "royal-caribbean",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2026-12-31T19:04:10.107Z",
-    "finishedAt": "2026-12-31T19:19:29.583Z",
-    "sailings": 3230,
-    "fares": 12508,
+    "startedAt": "2027-01-01T07:12:50.364Z",
+    "finishedAt": "2027-01-01T07:26:27.679Z",
+    "sailings": 3245,
+    "fares": 12565,
     "rejected": 0,
-    "expected": 3415,
-    "read": 3415,
+    "expected": 3431,
+    "read": 3431,
     "message": null,
-    "lastGoodAt": "2026-12-31T19:19:29.583Z"
+    "lastGoodAt": "2027-01-01T07:26:27.679Z"
   },
   "msc": {
     "line": "msc",
