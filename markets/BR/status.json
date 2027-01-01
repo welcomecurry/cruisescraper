@@ -45,15 +45,15 @@
     "line": "explora",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2026-12-31T10:32:35.879Z",
-    "finishedAt": "2026-12-31T10:32:40.680Z",
-    "sailings": 784,
-    "fares": 782,
+    "startedAt": "2027-01-01T14:32:27.271Z",
+    "finishedAt": "2027-01-01T14:32:33.020Z",
+    "sailings": 780,
+    "fares": 778,
     "rejected": 0,
-    "expected": 784,
-    "read": 784,
+    "expected": 780,
+    "read": 780,
     "message": null,
-    "lastGoodAt": "2026-12-31T10:32:40.680Z"
+    "lastGoodAt": "2027-01-01T14:32:33.020Z"
   },
   "azamara": {
     "line": "azamara",

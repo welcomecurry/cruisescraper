@@ -3,15 +3,15 @@
     "line": "celebrity",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2027-01-01T03:40:23.595Z",
-    "finishedAt": "2027-01-01T03:54:43.067Z",
-    "sailings": 1781,
-    "fares": 6329,
+    "startedAt": "2027-01-01T15:17:30.677Z",
+    "finishedAt": "2027-01-01T15:26:35.621Z",
+    "sailings": 1775,
+    "fares": 6325,
     "rejected": 0,
-    "expected": 2206,
-    "read": 2206,
+    "expected": 2199,
+    "read": 2199,
     "message": null,
-    "lastGoodAt": "2027-01-01T03:54:43.067Z"
+    "lastGoodAt": "2027-01-01T15:26:35.621Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",

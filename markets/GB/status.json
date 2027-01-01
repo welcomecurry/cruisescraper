@@ -17,15 +17,15 @@
     "line": "disney",
     "market": "GB",
     "status": "ok",
-    "startedAt": "2027-01-01T06:32:30.233Z",
-    "finishedAt": "2027-01-01T06:34:40.383Z",
-    "sailings": 812,
-    "fares": 2780,
+    "startedAt": "2027-01-01T14:32:27.265Z",
+    "finishedAt": "2027-01-01T14:34:30.420Z",
+    "sailings": 796,
+    "fares": 2728,
     "rejected": 0,
-    "expected": 812,
-    "read": 812,
+    "expected": 809,
+    "read": 801,
     "message": null,
-    "lastGoodAt": "2027-01-01T06:34:40.383Z"
+    "lastGoodAt": "2027-01-01T14:34:30.420Z"
   },
   "ncl": {
     "line": "ncl",
@@ -73,15 +73,15 @@
     "line": "cunard",
     "market": "GB",
     "status": "ok",
-    "startedAt": "2027-01-01T06:34:08.242Z",
-    "finishedAt": "2027-01-01T06:36:09.944Z",
+    "startedAt": "2027-01-01T14:34:08.327Z",
+    "finishedAt": "2027-01-01T14:36:13.028Z",
     "sailings": 518,
-    "fares": 1886,
+    "fares": 1888,
     "rejected": 0,
     "expected": 518,
     "read": 518,
     "message": null,
-    "lastGoodAt": "2027-01-01T06:36:09.944Z"
+    "lastGoodAt": "2027-01-01T14:36:13.028Z"
   },
   "crystal": {
     "line": "crystal",
