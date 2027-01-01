@@ -31,15 +31,15 @@
     "line": "royal-caribbean",
     "market": "IT",
     "status": "ok",
-    "startedAt": "2027-01-01T07:26:27.691Z",
-    "finishedAt": "2027-01-01T07:40:56.212Z",
-    "sailings": 3251,
-    "fares": 12576,
+    "startedAt": "2027-01-01T18:55:28.595Z",
+    "finishedAt": "2027-01-01T19:03:14.602Z",
+    "sailings": 3236,
+    "fares": 12514,
     "rejected": 0,
-    "expected": 3431,
-    "read": 3431,
+    "expected": 3422,
+    "read": 3422,
     "message": null,
-    "lastGoodAt": "2027-01-01T07:40:56.212Z"
+    "lastGoodAt": "2027-01-01T19:03:14.602Z"
   },
   "azamara": {
     "line": "azamara",

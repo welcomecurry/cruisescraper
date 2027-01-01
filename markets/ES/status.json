@@ -3,15 +3,15 @@
     "line": "ncl",
     "market": "ES",
     "status": "ok",
-    "startedAt": "2027-01-01T06:32:30.185Z",
-    "finishedAt": "2027-01-01T06:35:45.005Z",
+    "startedAt": "2027-01-01T18:32:27.419Z",
+    "finishedAt": "2027-01-01T18:36:12.910Z",
     "sailings": 2190,
     "fares": 10682,
     "rejected": 0,
     "expected": 873,
     "read": 873,
     "message": null,
-    "lastGoodAt": "2027-01-01T06:35:45.005Z"
+    "lastGoodAt": "2027-01-01T18:36:12.910Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -31,15 +31,15 @@
     "line": "royal-caribbean",
     "market": "ES",
     "status": "ok",
-    "startedAt": "2027-01-01T07:40:56.225Z",
-    "finishedAt": "2027-01-01T07:51:05.373Z",
-    "sailings": 3245,
-    "fares": 12564,
+    "startedAt": "2027-01-01T19:03:14.618Z",
+    "finishedAt": "2027-01-01T19:11:05.102Z",
+    "sailings": 3237,
+    "fares": 12516,
     "rejected": 0,
-    "expected": 3430,
-    "read": 3430,
+    "expected": 3421,
+    "read": 3421,
     "message": null,
-    "lastGoodAt": "2027-01-01T07:51:05.373Z"
+    "lastGoodAt": "2027-01-01T19:11:05.102Z"
   },
   "azamara": {
     "line": "azamara",

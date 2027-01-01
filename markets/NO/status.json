@@ -17,15 +17,15 @@
     "line": "royal-caribbean",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2027-01-01T07:12:50.364Z",
-    "finishedAt": "2027-01-01T07:26:27.679Z",
-    "sailings": 3245,
-    "fares": 12565,
+    "startedAt": "2027-01-01T18:47:48.498Z",
+    "finishedAt": "2027-01-01T18:55:28.582Z",
+    "sailings": 3237,
+    "fares": 12520,
     "rejected": 0,
-    "expected": 3431,
-    "read": 3431,
+    "expected": 3422,
+    "read": 3422,
     "message": null,
-    "lastGoodAt": "2027-01-01T07:26:27.679Z"
+    "lastGoodAt": "2027-01-01T18:55:28.582Z"
   },
   "msc": {
     "line": "msc",
@@ -45,14 +45,14 @@
     "line": "azamara",
     "market": "NO",
     "status": "ok",
-    "startedAt": "2027-01-01T10:32:26.866Z",
-    "finishedAt": "2027-01-01T10:34:45.928Z",
+    "startedAt": "2027-01-01T18:40:32.628Z",
+    "finishedAt": "2027-01-01T18:42:33.023Z",
     "sailings": 527,
-    "fares": 1779,
+    "fares": 1776,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-01T10:34:45.928Z"
+    "lastGoodAt": "2027-01-01T18:42:33.023Z"
   }
 }

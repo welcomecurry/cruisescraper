@@ -59,15 +59,15 @@
     "line": "azamara",
     "market": "FI",
     "status": "ok",
-    "startedAt": "2027-01-01T06:40:31.070Z",
-    "finishedAt": "2027-01-01T06:42:30.683Z",
+    "startedAt": "2027-01-01T18:38:32.052Z",
+    "finishedAt": "2027-01-01T18:40:32.621Z",
     "sailings": 527,
-    "fares": 1790,
+    "fares": 1783,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-01T06:42:30.683Z"
+    "lastGoodAt": "2027-01-01T18:40:32.621Z"
   },
   "virgin-voyages": {
     "line": "virgin-voyages",
