@@ -45,15 +45,15 @@
     "line": "msc",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-02T00:07:24.018Z",
-    "finishedAt": "2027-01-02T00:13:09.582Z",
-    "sailings": 6576,
-    "fares": 24719,
+    "startedAt": "2027-01-02T04:07:25.098Z",
+    "finishedAt": "2027-01-02T04:12:57.551Z",
+    "sailings": 6580,
+    "fares": 24791,
     "rejected": 0,
-    "expected": 6576,
-    "read": 6576,
+    "expected": 6580,
+    "read": 6580,
     "message": null,
-    "lastGoodAt": "2027-01-02T00:13:09.582Z"
+    "lastGoodAt": "2027-01-02T04:12:57.551Z"
   },
   "azamara": {
     "line": "azamara",
