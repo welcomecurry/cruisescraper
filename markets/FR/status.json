@@ -17,15 +17,15 @@
     "line": "ncl",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2027-01-01T14:36:21.119Z",
-    "finishedAt": "2027-01-01T14:40:17.732Z",
+    "startedAt": "2027-01-02T02:36:12.998Z",
+    "finishedAt": "2027-01-02T02:40:02.461Z",
     "sailings": 2190,
     "fares": 10680,
     "rejected": 0,
-    "expected": 873,
-    "read": 873,
+    "expected": 872,
+    "read": 872,
     "message": null,
-    "lastGoodAt": "2027-01-01T14:40:17.732Z"
+    "lastGoodAt": "2027-01-02T02:40:02.461Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -45,15 +45,15 @@
     "line": "azamara",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2027-01-01T14:36:50.420Z",
-    "finishedAt": "2027-01-01T14:38:55.615Z",
+    "startedAt": "2027-01-02T02:34:32.950Z",
+    "finishedAt": "2027-01-02T02:36:37.575Z",
     "sailings": 527,
-    "fares": 1786,
+    "fares": 1780,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-01T14:38:55.615Z"
+    "lastGoodAt": "2027-01-02T02:36:37.575Z"
   },
   "crystal": {
     "line": "crystal",
@@ -73,15 +73,15 @@
     "line": "explora",
     "market": "FR",
     "status": "ok",
-    "startedAt": "2027-01-01T02:32:25.606Z",
-    "finishedAt": "2027-01-01T02:32:44.443Z",
-    "sailings": 780,
-    "fares": 780,
+    "startedAt": "2027-01-02T02:32:33.208Z",
+    "finishedAt": "2027-01-02T02:32:38.305Z",
+    "sailings": 776,
+    "fares": 776,
     "rejected": 0,
-    "expected": 780,
-    "read": 780,
+    "expected": 776,
+    "read": 776,
     "message": null,
-    "lastGoodAt": "2027-01-01T02:32:44.443Z"
+    "lastGoodAt": "2027-01-02T02:32:38.305Z"
   },
   "holland-america": {
     "line": "holland-america",

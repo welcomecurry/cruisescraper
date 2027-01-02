@@ -30,16 +30,16 @@
   "msc": {
     "line": "msc",
     "market": "NO",
-    "status": "failed",
-    "startedAt": "2027-01-01T22:39:24.248Z",
-    "finishedAt": "2027-01-01T22:39:54.396Z",
-    "sailings": 0,
-    "fares": 0,
+    "status": "ok",
+    "startedAt": "2027-01-02T02:44:31.564Z",
+    "finishedAt": "2027-01-02T02:53:24.016Z",
+    "sailings": 6597,
+    "fares": 24765,
     "rejected": 0,
-    "expected": null,
-    "read": null,
-    "message": "page.waitForResponse: Timeout 30000ms exceeded while waiting for event \"response\"; only 0 sailings, expected at least 500",
-    "lastGoodAt": "2027-01-01T10:54:56.684Z"
+    "expected": 6597,
+    "read": 6597,
+    "message": null,
+    "lastGoodAt": "2027-01-02T02:53:24.016Z"
   },
   "azamara": {
     "line": "azamara",
