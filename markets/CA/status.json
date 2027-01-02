@@ -17,15 +17,15 @@
     "line": "ncl",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-01T22:36:23.422Z",
-    "finishedAt": "2027-01-01T22:39:17.509Z",
-    "sailings": 2194,
-    "fares": 10700,
+    "startedAt": "2027-01-02T10:36:07.767Z",
+    "finishedAt": "2027-01-02T10:39:20.297Z",
+    "sailings": 2187,
+    "fares": 10683,
     "rejected": 0,
-    "expected": 873,
-    "read": 873,
+    "expected": 872,
+    "read": 872,
     "message": null,
-    "lastGoodAt": "2027-01-01T22:39:17.509Z"
+    "lastGoodAt": "2027-01-02T10:39:20.297Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
@@ -59,15 +59,15 @@
     "line": "azamara",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-01T22:38:04.706Z",
-    "finishedAt": "2027-01-01T22:39:54.797Z",
+    "startedAt": "2027-01-02T10:36:43.263Z",
+    "finishedAt": "2027-01-02T10:38:45.514Z",
     "sailings": 527,
-    "fares": 1784,
+    "fares": 1777,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-01T22:39:54.797Z"
+    "lastGoodAt": "2027-01-02T10:38:45.514Z"
   },
   "crystal": {
     "line": "crystal",
