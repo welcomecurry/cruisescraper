@@ -17,29 +17,29 @@
     "line": "celebrity",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-01T18:48:54.804Z",
-    "finishedAt": "2027-01-01T18:54:20.647Z",
-    "sailings": 1449,
-    "fares": 5396,
+    "startedAt": "2027-01-02T06:54:00.801Z",
+    "finishedAt": "2027-01-02T07:01:40.084Z",
+    "sailings": 1783,
+    "fares": 6355,
     "rejected": 0,
-    "expected": 2198,
-    "read": 2198,
+    "expected": 2204,
+    "read": 2204,
     "message": null,
-    "lastGoodAt": "2027-01-01T18:54:20.647Z"
+    "lastGoodAt": "2027-01-02T07:01:40.084Z"
   },
   "royal-caribbean": {
     "line": "royal-caribbean",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-01T19:11:05.118Z",
-    "finishedAt": "2027-01-01T19:18:59.743Z",
-    "sailings": 3241,
-    "fares": 12528,
+    "startedAt": "2027-01-02T07:02:13.119Z",
+    "finishedAt": "2027-01-02T07:10:18.731Z",
+    "sailings": 3231,
+    "fares": 12513,
     "rejected": 0,
-    "expected": 3421,
-    "read": 3421,
+    "expected": 3411,
+    "read": 3411,
     "message": null,
-    "lastGoodAt": "2027-01-01T19:18:59.743Z"
+    "lastGoodAt": "2027-01-02T07:10:18.731Z"
   },
   "explora": {
     "line": "explora",
@@ -59,14 +59,14 @@
     "line": "azamara",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-01T18:34:31.522Z",
-    "finishedAt": "2027-01-01T18:36:32.644Z",
+    "startedAt": "2027-01-02T06:32:27.247Z",
+    "finishedAt": "2027-01-02T06:34:37.091Z",
     "sailings": 527,
-    "fares": 1784,
+    "fares": 1780,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-01T18:36:32.644Z"
+    "lastGoodAt": "2027-01-02T06:34:37.091Z"
   }
 }

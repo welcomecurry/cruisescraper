@@ -3,15 +3,15 @@
     "line": "ncl",
     "market": "NZ",
     "status": "ok",
-    "startedAt": "2027-01-01T18:40:05.456Z",
-    "finishedAt": "2027-01-01T18:43:55.286Z",
-    "sailings": 2191,
-    "fares": 10685,
+    "startedAt": "2027-01-02T06:39:12.906Z",
+    "finishedAt": "2027-01-02T06:42:41.133Z",
+    "sailings": 2187,
+    "fares": 10677,
     "rejected": 0,
-    "expected": 873,
-    "read": 873,
+    "expected": 872,
+    "read": 872,
     "message": null,
-    "lastGoodAt": "2027-01-01T18:43:55.286Z"
+    "lastGoodAt": "2027-01-02T06:42:41.133Z"
   },
   "celebrity": {
     "line": "celebrity",
