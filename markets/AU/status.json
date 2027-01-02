@@ -3,15 +3,15 @@
     "line": "carnival",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2027-01-02T10:32:26.889Z",
-    "finishedAt": "2027-01-02T10:32:36.318Z",
-    "sailings": 3751,
-    "fares": 14774,
+    "startedAt": "2027-01-02T14:32:26.933Z",
+    "finishedAt": "2027-01-02T14:32:38.141Z",
+    "sailings": 3742,
+    "fares": 14745,
     "rejected": 0,
     "expected": null,
     "read": null,
     "message": null,
-    "lastGoodAt": "2027-01-02T10:32:36.318Z"
+    "lastGoodAt": "2027-01-02T14:32:38.141Z"
   },
   "celebrity": {
     "line": "celebrity",
@@ -45,15 +45,15 @@
     "line": "royal-caribbean",
     "market": "AU",
     "status": "ok",
-    "startedAt": "2027-01-02T02:53:52.338Z",
-    "finishedAt": "2027-01-02T03:08:46.691Z",
-    "sailings": 3192,
-    "fares": 12320,
+    "startedAt": "2027-01-02T14:32:26.946Z",
+    "finishedAt": "2027-01-02T14:44:53.580Z",
+    "sailings": 2869,
+    "fares": 11116,
     "rejected": 0,
-    "expected": 3400,
-    "read": 3400,
+    "expected": 3414,
+    "read": 3414,
     "message": null,
-    "lastGoodAt": "2027-01-02T03:08:46.691Z"
+    "lastGoodAt": "2027-01-02T14:44:53.580Z"
   },
   "msc": {
     "line": "msc",

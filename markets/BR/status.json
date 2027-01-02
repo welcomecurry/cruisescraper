@@ -45,28 +45,28 @@
     "line": "explora",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-01T14:32:27.271Z",
-    "finishedAt": "2027-01-01T14:32:33.020Z",
-    "sailings": 780,
-    "fares": 778,
+    "startedAt": "2027-01-02T14:32:33.245Z",
+    "finishedAt": "2027-01-02T14:32:39.495Z",
+    "sailings": 775,
+    "fares": 774,
     "rejected": 0,
-    "expected": 780,
-    "read": 780,
+    "expected": 775,
+    "read": 775,
     "message": null,
-    "lastGoodAt": "2027-01-01T14:32:33.020Z"
+    "lastGoodAt": "2027-01-02T14:32:39.495Z"
   },
   "azamara": {
     "line": "azamara",
     "market": "BR",
     "status": "ok",
-    "startedAt": "2027-01-02T06:32:27.247Z",
-    "finishedAt": "2027-01-02T06:34:37.091Z",
+    "startedAt": "2027-01-02T14:41:35.420Z",
+    "finishedAt": "2027-01-02T14:43:48.426Z",
     "sailings": 527,
-    "fares": 1780,
+    "fares": 1774,
     "rejected": 0,
     "expected": 527,
     "read": 527,
     "message": null,
-    "lastGoodAt": "2027-01-02T06:34:37.091Z"
+    "lastGoodAt": "2027-01-02T14:43:48.426Z"
   }
 }

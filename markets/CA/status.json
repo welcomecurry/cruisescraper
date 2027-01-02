@@ -73,15 +73,15 @@
     "line": "crystal",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-02T06:33:50.007Z",
-    "finishedAt": "2027-01-02T06:34:54.018Z",
+    "startedAt": "2027-01-02T14:33:37.663Z",
+    "finishedAt": "2027-01-02T14:35:12.718Z",
     "sailings": 298,
-    "fares": 675,
+    "fares": 674,
     "rejected": 0,
     "expected": 298,
     "read": 298,
     "message": null,
-    "lastGoodAt": "2027-01-02T06:34:54.018Z"
+    "lastGoodAt": "2027-01-02T14:35:12.718Z"
   },
   "explora": {
     "line": "explora",
@@ -101,29 +101,29 @@
     "line": "holland-america",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-02T06:33:02.916Z",
-    "finishedAt": "2027-01-02T06:33:45.942Z",
+    "startedAt": "2027-01-02T14:33:02.075Z",
+    "finishedAt": "2027-01-02T14:33:43.804Z",
     "sailings": 1165,
-    "fares": 4912,
+    "fares": 4914,
     "rejected": 0,
-    "expected": 2309,
-    "read": 2309,
+    "expected": 2308,
+    "read": 2308,
     "message": null,
-    "lastGoodAt": "2027-01-02T06:33:45.942Z"
+    "lastGoodAt": "2027-01-02T14:33:43.804Z"
   },
   "seabourn": {
     "line": "seabourn",
     "market": "CA",
     "status": "ok",
-    "startedAt": "2027-01-02T06:32:42.347Z",
-    "finishedAt": "2027-01-02T06:32:56.322Z",
+    "startedAt": "2027-01-02T14:32:42.481Z",
+    "finishedAt": "2027-01-02T14:32:56.884Z",
     "sailings": 837,
     "fares": 1638,
     "rejected": 0,
     "expected": 1030,
     "read": 1030,
     "message": null,
-    "lastGoodAt": "2027-01-02T06:32:56.322Z"
+    "lastGoodAt": "2027-01-02T14:32:56.884Z"
   },
   "virgin-voyages": {
     "line": "virgin-voyages",
