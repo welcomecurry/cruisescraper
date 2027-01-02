@@ -227,15 +227,15 @@
     "line": "oceania",
     "market": "US",
     "status": "ok",
-    "startedAt": "2027-01-01T21:17:20.337Z",
-    "finishedAt": "2027-01-01T23:00:37.416Z",
+    "startedAt": "2027-01-02T01:17:19.834Z",
+    "finishedAt": "2027-01-02T02:58:43.637Z",
     "sailings": 566,
     "fares": 1614,
     "rejected": 0,
     "expected": 566,
     "read": 566,
     "message": null,
-    "lastGoodAt": "2027-01-01T23:00:37.416Z"
+    "lastGoodAt": "2027-01-02T02:58:43.637Z"
   },
   "viking": {
     "line": "viking",
